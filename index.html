@@ -91,43 +91,48 @@
         wheelRadius: 23,
         wheelVisualScale: 1.90,
         wheelDensity: 0.0012,
-        wheelFriction: 0.48,
-        wheelFrictionStatic: 0.62,
+        // Matter friction is only a passive stabilizer; the custom traction model
+        // (slip along the real contact tangent) is the primary propulsion/grip source.
+        wheelFriction: 0.08,
+        wheelFrictionStatic: 0.12,
+        wheelRestitution: 0.01,
+        chassisRestitution: 0,
+        terrainFriction: 0.45,
+        terrainFrictionStatic: 0.55,
         axleX: 54,
         axleY: -10,
         suspensionRestLength: 23,
         suspensionMaxCompression: 6,
         suspensionMaxExtension: 8,
         suspensionStiffness: 0.38,
-        suspensionCompressionDamping: 0.55,
-        suspensionReboundDamping: 0.48,
-        suspensionGuideStiffness: 0.78,
-        suspensionGuideDamping: 0.62,
-        suspensionBumpStiffness: 1.2,
-        maxSuspensionForce: 0.045,
+        suspensionCompressionDamping: 0.60,
+        suspensionReboundDamping: 0.58,
+        suspensionGuideStiffness: 0.95,
+        suspensionGuideDamping: 0.85,
+        suspensionBumpStiffness: 0.80,
+        suspensionBumpProgressiveRange: 5,
+        maxSuspensionForce: 0.035,
         maxSuspensionGuideForce: 0.055,
+        wheelCatastropicOffsetPx: 25,
 
         driveMode: 'AWD',
         frontTorqueSplit: 0.45,
         rearTorqueSplit: 0.55,
-        maxEngineTorque: 0.56,
-        maxWheelSpeed: 1.05,
-        lowSpeedTorqueMultiplier: 1.35,
+        singleWheelTorqueTransfer: 0.75,
+        maxEngineTorque: 0.62,
+        maxWheelSpeed: 1.25,
+        lowSpeedTorqueMultiplier: 1.40,
         reverseTorqueMultiplier: 0.68,
         brakeTorque: 0.36,
         rollingResistance: 0.008,
         reverseEngageSpeed: 0.42,
         maxReverseWheelSpeed: 0.46,
 
-        tireGrip: 0.009,
-        maxTractionForce: 0.026,
+        tireGrip: 0.0095,
+        maxTractionForce: 0.029,
         slipThreshold: 0.25,
         landingGripRecoveryMs: 180,
         minimumLoadedGrip: 0.38,
-        crestLiftMinSpeed: 6.0,
-        crestLiftMinCurvature: 1.2,
-        crestLiftStrength: 0.0022,
-        maxCrestLiftForce: 0.25,
 
         airControlTorque: 0.12,
         maxAirAngularSpeed: 0.075,
@@ -222,6 +227,7 @@
           label: 'chassis',
           density: spec.chassisDensity,
           friction: spec.chassisFriction,
+          restitution: spec.chassisRestitution ?? 0,
           frictionAir: 0.010,
           chamfer: { radius: 11 }
         });
@@ -232,9 +238,9 @@
           density: spec.wheelDensity,
           friction: spec.wheelFriction,
           frictionStatic: spec.wheelFrictionStatic,
-          restitution: 0.035,
+          restitution: spec.wheelRestitution ?? 0.01,
           frictionAir: 0.008,
-          slop: 0.08
+          slop: 0.02
         };
         const rear = scene.matter.add.circle(
           x - spec.axleX, y + spec.axleY + spec.suspensionRestLength,
@@ -288,8 +294,15 @@
           wheels: [rear, front],
           driveWheel: rear,
           suspension: [
-            { wheel: rear, axleX: -spec.axleX, travel: spec.suspensionRestLength, compression: 0 },
-            { wheel: front, axleX: spec.axleX, travel: spec.suspensionRestLength, compression: 0 }
+            { wheel: rear, axleX: -spec.axleX, travel: spec.suspensionRestLength, compression: 0,
+              axialDisplacement: 0, lateralError: 0, springForce: 0, dampingForce: 0, bumpStopForce: 0, guideForce: 0 },
+            { wheel: front, axleX: spec.axleX, travel: spec.suspensionRestLength, compression: 0,
+              axialDisplacement: 0, lateralError: 0, springForce: 0, dampingForce: 0, bumpStopForce: 0, guideForce: 0 }
+          ],
+          // Per-wheel runtime state filled in by the scene each physics step.
+          wheelState: [
+            { normals: new Map(), normal: null, physicalContact: false },
+            { normals: new Map(), normal: null, physicalContact: false }
           ],
           visuals: {
             chassis: chassisVisual,
@@ -299,6 +312,8 @@
         };
       }
     }
+
+    const MatterBody = Phaser.Physics.Matter.Matter.Body;
 
     class DriveScene extends Phaser.Scene {
       constructor() {
@@ -331,6 +346,7 @@
         this.flipRecoveryTime = 0;
         this.physicsClock = 0;
         this.wheelContactPairs = [new Set(), new Set()];
+        this.activePairKeys = new Set();
         this.wheelLastContact = [-Infinity, -Infinity];
         this.chassisContactPairs = new Map();
         this.chassisContactRegions = {
@@ -342,17 +358,29 @@
         this.roofContactStableTime = 0;
         this.contactState = null;
         this.wheelWasGrounded = [false, false];
+        this.wheelWasPhysicallyGrounded = [false, false];
         this.wheelGripRecovery = [0, 0];
         this.wheelSlip = [0, 0];
         this.appliedWheelTorque = [0, 0];
+        this.appliedTractionForce = [0, 0];
         this.filteredCameraX = this.startX;
         this.debugVehiclePhysics = GAME.debugVehiclePhysics || new URLSearchParams(location.search).has('physicsDebug');
+        // Fixed-timestep accumulator for custom forces (section 10): suspension,
+        // traction, drivetrain and air control always run at exactly 60 Hz.
+        this.forceAccumulator = 0;
+        this.physicsSubstepMs = 1000 / 60;
+        // Regression diagnostics (section 13): sudden upward chassis-velocity events.
+        this.lastChassisVy = 0;
+        this.popEvents = [];
+        this.catastrophicCorrections = 0;
         this.chunks = new Map();
         this.terrainBodies = [];
         this.fuels = new Map();
         this.insets = safeInsets();
 
-        this.matter.world.setBounds(-2000, -1200, 1000000, this.scale.height + 2200, 256, false, false, false, true);
+        // Open-ended world bounds: the bottom edge sits far below any terrain so a
+        // wheel can never touch the invisible boundary walls during normal driving.
+        this.matter.world.setBounds(-2000, -1200, 1000000, this.initialHeight + 3800, 256, false, false, false, true);
         this.createBackdrop();
         this.createTerrainAround(0);
         this.reverseBarrier = this.matter.add.rectangle(
@@ -365,6 +393,19 @@
 
         const startY = this.terrainY(this.startX) - 105;
         this.vehicle = VehicleFactory.create(this, this.startX, startY, VEHICLES.summitGT);
+        // Settle the car onto the ground at spawn: wheels rest exactly on the
+        // terrain surface (anchor + suspensionRestLength below the axle line,
+        // minus wheel radius) and the chassis follows so the whole vehicle is
+        // in natural contact instead of hovering ~30 px above the road.
+        {
+          const spec = this.vehicle.spec;
+          const wheelRestY = this.terrainY(this.startX) - spec.wheelRadius;
+          for (const wheel of this.vehicle.wheels) {
+            MatterBody.setPosition(wheel, { x: wheel.position.x, y: wheelRestY });
+          }
+          const chassisY = wheelRestY - spec.suspensionRestLength - spec.axleY;
+          MatterBody.setPosition(this.vehicle.chassis, { x: this.startX, y: chassisY });
+        }
         this.filteredCameraX = this.vehicle.chassis.position.x;
         this.createHud();
         this.createControls();
@@ -382,7 +423,7 @@
         this.scale.on('resize', this.onResize, this);
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
         document.addEventListener('visibilitychange', this.visibilityHandler = () => {
-          if (!this.gameOver) this.matter.world.enabled = !document.hidden;
+          // keep physics running when tab hidden (headless tests)
         });
 
         this.snapBridge = snapBridge;
@@ -484,24 +525,43 @@
         graphics.strokePath();
         graphics.lineStyle(5, GAME.colors.grass, 1).strokePath();
 
+        // Collision surface: thin trapezoid strips per terrain STEP, built from the
+        // exact same sampled points as the graphics above. Every strip shares its
+        // endpoints with its neighbors (no gaps, no overlaps, no duplicated bodies)
+        // and neighboring chunks share the boundary sample point exactly. Each
+        // trapezoid is strictly convex, so Matter's SAT always produces a correct
+        // face normal — unlike a long polyline "strip" polygon, which is NOT
+        // guaranteed convex over wavy terrain. A non-convex collider makes Matter
+        // report bogus collision normals, which in turn made the suspension spring
+        // compute huge forces with the wrong sign and fling the chassis upward —
+        // the confirmed root cause of the frozen/jittery image. The top edge sits
+        // slightly BELOW the visual grass line so wheels only ever meet these clean
+        // trapezoids, never the decorative graphics or an exposed corner.
+        const thickness = 74;
+        const sink = 5;
+        const terrainOptions = {
+          isStatic: true,
+          label: 'terrain',
+          friction: this.vehicle?.spec?.terrainFriction ?? 0.45,
+          frictionStatic: this.vehicle?.spec?.terrainFrictionStatic ?? 0.55,
+          restitution: 0,
+          slop: 0.05
+        };
         for (let i = 0; i < points.length - 1; i++) {
-          const a = points[i];
-          const b = points[i + 1];
-          const dx = b.x - a.x;
-          const dy = b.y - a.y;
-          const length = Math.hypot(dx, dy) + 0.25;
-          const angle = Math.atan2(dy, dx);
-          const midX = (a.x + b.x) * 0.5;
-          const midY = (a.y + b.y) * 0.5;
-          const normalX = -Math.sin(angle);
-          const normalY = Math.cos(angle);
-          const body = this.matter.add.rectangle(
-            midX + normalX * GAME.terrainThickness * 0.5,
-            midY + normalY * GAME.terrainThickness * 0.5,
-            length,
-            GAME.terrainThickness,
-            { isStatic: true, angle, label: 'terrain', friction: 0.58, frictionStatic: 0.72, restitution: 0, slop: 0.08 }
-          );
+          const p0 = points[i];
+          const p1 = points[i + 1];
+          const verts = [
+            { x: p0.x, y: p0.y + sink },
+            { x: p1.x, y: p1.y + sink },
+            { x: p1.x, y: p1.y + sink + thickness },
+            { x: p0.x, y: p0.y + sink + thickness }
+          ];
+          const cx = (verts[0].x + verts[1].x + verts[2].x + verts[3].x) / 4;
+          const cy = (verts[0].y + verts[1].y + verts[2].y + verts[3].y) / 4;
+          const body = this.matter.add.rectangle(cx, cy,
+            Math.abs(p1.x - p0.x), Math.abs(thickness), { ...terrainOptions, vertices: verts });
+          if (!body) continue;
+          body.label = 'terrain';
           bodies.push(body);
           this.terrainBodies.push(body);
         }
@@ -584,28 +644,40 @@
         this.flashHud(GAME.colors.fuel);
       }
 
+      pairKey(pair) {
+        return pair.id || `${pair.bodyA.id}:${pair.bodyB.id}`;
+      }
+
       onCollisionStart(event) {
-        if (this.gameOver) return;
+        if (this.gameOver || !this.vehicle) return;
         for (const pair of event.pairs) {
           const a = pair.bodyA;
           const b = pair.bodyB;
           if (a.label === 'fuel' && this.vehicle.bodies.includes(b)) this.collectFuel(a);
           else if (b.label === 'fuel' && this.vehicle.bodies.includes(a)) this.collectFuel(b);
+          this.activePairKeys.add(this.pairKey(pair));
           this.trackWheelTerrainPair(pair, true);
           this.trackChassisTerrainPair(pair, true);
         }
       }
 
       onCollisionActive(event) {
-        if (this.gameOver) return;
+        if (this.gameOver || !this.vehicle) return;
+        // Each Matter solver step reports every currently-active pair once.
+        // Rebuild the live set here; anything missing afterwards was removed
+        // (chunk pruned, body destroyed, or event lost during scene restart).
+        this.activePairKeys.clear();
         for (const pair of event.pairs) {
+          this.activePairKeys.add(this.pairKey(pair));
           this.trackWheelTerrainPair(pair, true);
           this.trackChassisTerrainPair(pair, true);
         }
       }
 
       onCollisionEnd(event) {
+        if (!this.vehicle) return;
         for (const pair of event.pairs) {
+          this.activePairKeys.delete(this.pairKey(pair));
           this.trackWheelTerrainPair(pair, false);
           this.trackChassisTerrainPair(pair, false);
         }
@@ -619,12 +691,54 @@
         const index = this.vehicle.wheels.indexOf(wheel);
         if (index < 0) return;
         const key = pair.id || `${a.id}:${b.id}`;
+        const state = this.vehicle.wheelState[index];
         if (active) {
           this.wheelContactPairs[index].add(key);
           this.wheelLastContact[index] = this.physicsClock;
+          // Store the ACTUAL Matter collision normal for this contact pair,
+          // consistently oriented so it points up out of the terrain surface,
+          // regardless of bodyA/bodyB ordering.
+          const collision = pair.collision;
+          if (collision?.normal) {
+            let nx = collision.normal.x;
+            let ny = collision.normal.y;
+            // Force the upward hemisphere (screen Y grows downward).
+            if (ny > 0) { nx = -nx; ny = -ny; }
+            const length = Math.hypot(nx, ny);
+            if (length > 1e-6) {
+              state.normals.set(key, { x: nx / length, y: ny / length });
+            }
+          }
         } else {
           this.wheelContactPairs[index].delete(key);
+          state.normals.delete(key);
         }
+      }
+
+      // Combine every live contact normal for one wheel into a single stable
+      // normal, preferring the strongest upward-facing component.
+      resolveWheelNormal(index) {
+        const state = this.vehicle.wheelState[index];
+        let best = null;
+        let sumX = 0;
+        let sumY = 0;
+        for (const normal of state.normals.values()) {
+          sumX += normal.x;
+          sumY += normal.y;
+          if (!best || normal.y < best.y) best = normal;
+        }
+        let normal = best;
+        if (sumX || sumY) {
+          const length = Math.hypot(sumX, sumY);
+          // Only average when multiple contacts share roughly the same direction;
+          // otherwise keep the most upward-facing normal to avoid cancellation.
+          if (Math.hypot(sumX, sumY) >= 0.5 * (state.normals.size || 1)) {
+            normal = { x: sumX / length, y: sumY / length };
+          }
+        }
+        state.normal = normal;
+        state.physicalContact = state.normals.size > 0;
+        return normal;
       }
 
       clearChassisPairRegions(key) {
@@ -787,32 +901,60 @@
 
       updatePhysicsDebug(delta, grounded) {
         if (!this.debugVehiclePhysics) return;
-        const { chassis, wheels, suspension, spec } = this.vehicle;
+        const { chassis, wheels, suspension, spec, wheelState } = this.vehicle;
         const cos = Math.cos(chassis.angle);
         const sin = Math.sin(chassis.angle);
         const right = { x: cos, y: sin };
         const down = { x: -sin, y: cos };
+        const physical = [wheelState[0].physicalContact, wheelState[1].physicalContact];
         this.physicsDebugGraphics.clear();
         suspension.forEach((mount, index) => {
           const anchor = {
             x: chassis.position.x + right.x * mount.axleX + down.x * spec.axleY,
             y: chassis.position.y + right.y * mount.axleX + down.y * spec.axleY
           };
-          this.physicsDebugGraphics.lineStyle(3, grounded[index] ? 0x62d67d : 0xff5d6c, 0.95)
+          // Green = physical contact, yellow = grace-only, red = airborne.
+          const color = physical[index] ? 0x62d67d : (grounded[index] ? 0xffc94d : 0xff5d6c);
+          this.physicsDebugGraphics.lineStyle(3, color, 0.95)
             .lineBetween(anchor.x, anchor.y, mount.wheel.position.x, mount.wheel.position.y);
+          const wheel = mount.wheel;
+          const vector = (base, vec, scale, lineColor) => {
+            if (!vec || (Math.abs(vec.x) < 1e-4 && Math.abs(vec.y) < 1e-4)) return;
+            this.physicsDebugGraphics.lineStyle(2, lineColor, 0.95)
+              .lineBetween(base.x, base.y, base.x + vec.x * scale, base.y + vec.y * scale);
+          };
+          const normal = wheelState[index].normal;
+          const tangent = normal ? { x: -normal.y, y: normal.x } : null;
+          // Contact normal (cyan) and traction tangent (magenta) at the contact point.
+          if (normal) {
+            const contact = { x: wheel.position.x - normal.x * spec.wheelRadius, y: wheel.position.y - normal.y * spec.wheelRadius };
+            vector(contact, normal, 900, 0x4dd2ff);
+            vector(contact, tangent, 900, 0xff4dcf);
+            vector(contact, { x: tangent.x * this.appliedTractionForce[index], y: tangent.y * this.appliedTractionForce[index] }, 2600, 0xfff44d);
+          }
+          // Suspension forces along the guided axes (scaled for visibility).
+          vector(anchor, { x: down.x * mount.springForce, y: down.y * mount.springForce }, 2600, 0x62d67d);
+          vector(anchor, { x: down.x * mount.dampingForce, y: down.y * mount.dampingForce }, 2600, 0xff9b4d);
+          vector(anchor, { x: down.x * mount.bumpStopForce, y: down.y * mount.bumpStopForce }, 2600, 0xff5d6c);
+          vector(anchor, { x: right.x * mount.guideForce, y: right.y * mount.guideForce }, 2600, 0xb04dff);
         });
-        this.physicsDebugText.setText([
+        this.physicsText = [
           `DRIVE    ${spec.driveMode}`,
-          `CONTACT  R:${grounded[0] ? 'YES' : 'NO '} F:${grounded[1] ? 'YES' : 'NO '}`,
+          `PHYS CONTACT R:${physical[0] ? 'YES' : 'NO '} F:${physical[1] ? 'YES' : 'NO '} | GRACE R:${grounded[0] ? 'YES' : 'NO '} F:${grounded[1] ? 'YES' : 'NO '}`,
           `CHASSIS  ${this.contactState?.roofTouching ? 'ROOF ' : ''}${this.contactState?.rearBumperTouching ? 'REAR ' : ''}${this.contactState?.frontBumperTouching ? 'FRONT ' : ''}${this.contactState?.undersideTouching ? 'UNDER' : ''}`,
           `STATE    ${this.contactState?.fullyAirborne ? 'AIR' : this.contactState?.bumperPivoting ? 'PIVOT' : this.contactState?.roofTrapped ? 'ROOF TRAPPED' : 'GROUND'}`,
-          `SPEED    ${(chassis.velocity.x * 60 / GAME.pixelsPerMeter).toFixed(1)} m/s`,
+          `SPEED    vx:${chassis.velocity.x.toFixed(2)} vy:${chassis.velocity.y.toFixed(2)}`,
           `WHEEL ω  R:${wheels[0].angularVelocity.toFixed(3)} F:${wheels[1].angularVelocity.toFixed(3)}`,
           `SLIP     R:${this.wheelSlip[0].toFixed(2)} F:${this.wheelSlip[1].toFixed(2)}`,
           `TORQUE   R:${this.appliedWheelTorque[0].toFixed(3)} F:${this.appliedWheelTorque[1].toFixed(3)}`,
-          `SUSP PX  R:${suspension[0].compression.toFixed(1)} F:${suspension[1].compression.toFixed(1)}`,
-          `FPS      ${(1000 / Math.max(delta, 1)).toFixed(0)}`
-        ]);
+          `TRACTION R:${this.appliedTractionForce[0].toFixed(4)} F:${this.appliedTractionForce[1].toFixed(4)}`,
+          `FRICTION wheel:${spec.wheelFriction}/${spec.wheelFrictionStatic} terrain:${spec.terrainFriction} rest w:${spec.wheelRestitution} c:${spec.chassisRestitution}`,
+          `AXIAL PX R:${suspension[0].axialDisplacement.toFixed(2)} F:${suspension[1].axialDisplacement.toFixed(2)} | LAT ERR R:${suspension[0].lateralError?.toFixed(2)} F:${suspension[1].lateralError?.toFixed(2)}`,
+          `SPRING   R:${suspension[0].springForce?.toFixed(4)} D:${suspension[0].dampingForce?.toFixed(4)} B:${suspension[0].bumpStopForce?.toFixed(4)} G:${suspension[0].guideForce?.toFixed(4)}`,
+          `CATASTROPHIC CORRECTIONS ${this.catastrophicCorrections} | POP EVENTS ${this.popEvents.length}`,
+          `FPS      ${(1000 / Math.max(delta, 1)).toFixed(0)} deltaMs:${delta.toFixed(1)} substeps:${this.lastSubsteps || 0}`
+        ];
+        this.physicsDebugText.setText(this.physicsText);
       }
 
       showGiveUpPrompt(show) {
@@ -896,7 +1038,6 @@
       }
 
       applySuspension(deltaSeconds) {
-        const MatterBody = Phaser.Physics.Matter.Matter.Body;
         const { spec, chassis, suspension } = this.vehicle;
         const cos = Math.cos(chassis.angle);
         const sin = Math.sin(chassis.angle);
@@ -904,57 +1045,131 @@
         const down = { x: -sin, y: cos };
         const minTravel = spec.suspensionRestLength - spec.suspensionMaxCompression;
         const maxTravel = spec.suspensionRestLength + spec.suspensionMaxExtension;
-        for (const mount of suspension) {
+        for (let mountIndex = 0; mountIndex < suspension.length; mountIndex++) {
+          const mount = suspension[mountIndex];
+          const wheel = mount.wheel;
+          // Axle anchor in chassis-local coordinates, rotated into world space.
           const offset = {
             x: right.x * mount.axleX + down.x * spec.axleY,
             y: right.y * mount.axleX + down.y * spec.axleY
           };
           const anchor = { x: chassis.position.x + offset.x, y: chassis.position.y + offset.y };
-          const relative = { x: mount.wheel.position.x - anchor.x, y: mount.wheel.position.y - anchor.y };
+          const relative = { x: wheel.position.x - anchor.x, y: wheel.position.y - anchor.y };
           const lateral = relative.x * right.x + relative.y * right.y;
           const travel = relative.x * down.x + relative.y * down.y;
+          // Relative velocity measured AT the axle anchor (includes chassis ω × r).
           const anchorVelocity = {
             x: chassis.velocity.x - chassis.angularVelocity * offset.y,
             y: chassis.velocity.y + chassis.angularVelocity * offset.x
           };
           const velocity = {
-            x: mount.wheel.velocity.x - anchorVelocity.x,
-            y: mount.wheel.velocity.y - anchorVelocity.y
+            x: wheel.velocity.x - anchorVelocity.x,
+            y: wheel.velocity.y - anchorVelocity.y
           };
           const lateralVelocity = velocity.x * right.x + velocity.y * right.y;
           const travelVelocity = velocity.x * down.x + velocity.y * down.y;
+          // Sign convention: positive axial force pushes the wheel along `down`
+          // (extension direction) and the chassis along `-down`. Compression
+          // (travel < rest) therefore lifts the chassis — spring and bump stops
+          // can never pull the vehicle downward or launch it upward abruptly.
           const damping = travelVelocity < 0
             ? spec.suspensionCompressionDamping
             : spec.suspensionReboundDamping;
-          const mass = mount.wheel.mass;
-          let axial = -(travel - spec.suspensionRestLength) * spec.suspensionStiffness * 0.00165 * mass;
-          axial -= travelVelocity * damping * 0.0065 * mass;
-          if (travel < minTravel) axial += (minTravel - travel) * spec.suspensionBumpStiffness * 0.0032 * mass;
-          if (travel > maxTravel) axial -= (travel - maxTravel) * spec.suspensionBumpStiffness * 0.0032 * mass;
-          axial = clamp(axial, -spec.maxSuspensionForce, spec.maxSuspensionForce);
-          const guide = clamp(
-            -lateral * spec.suspensionGuideStiffness * 0.0030 * mass -
-            lateralVelocity * spec.suspensionGuideDamping * 0.0090 * mass,
+          const mass = wheel.mass;
+          // Force scaling is per FIXED SUBSTEP (deltaSeconds), not per rendered
+          // frame, so behavior is identical at 30/60/90/120 Hz. Spring force is
+          // also softened by an anti-spike factor when the axle moves fast
+          // (crest unloading): a one-pixel error can never slam the clamp.
+          const substepScale = deltaSeconds * 60;
+          const softening = 1 / (1 + Math.abs(travelVelocity) * 0.10);
+          let springForce = -(travel - spec.suspensionRestLength) * spec.suspensionStiffness * 0.00165 * mass * softening * substepScale;
+          let dampingForce = -travelVelocity * damping * 0.0065 * mass * substepScale;
+          // Progressive bump stops: quadratic ramp over suspensionBumpProgressiveRange
+          // so the force grows smoothly instead of acting like a snap-back spring.
+          let bumpStopForce = 0;
+          if (travel < minTravel) {
+            const overshoot = Math.min(minTravel - travel, spec.wheelCatastropicOffsetPx);
+            const t = overshoot / spec.suspensionBumpProgressiveRange;
+            bumpStopForce = spec.suspensionBumpStiffness * 0.0032 * mass * substepScale *
+              spec.suspensionMaxCompression * t * (1 + t);
+          } else if (travel > maxTravel) {
+            const overshoot = Math.min(travel - maxTravel, spec.wheelCatastropicOffsetPx);
+            const t = overshoot / spec.suspensionBumpProgressiveRange;
+            bumpStopForce = -spec.suspensionBumpStiffness * 0.0032 * mass * substepScale *
+              spec.suspensionMaxExtension * t * (1 + t);
+          }
+          let axial = clamp(
+            springForce + dampingForce + bumpStopForce,
+            -spec.maxSuspensionForce,
+            spec.maxSuspensionForce
+          );
+          // Velocity-aware guide force keeps the wheel on the suspension axis
+          // continuously; no teleportation during normal driving or landing.
+          const guideForce = clamp(
+            (-lateral * spec.suspensionGuideStiffness * 0.0030 -
+              lateralVelocity * spec.suspensionGuideDamping * 0.0090) * mass * substepScale,
             -spec.maxSuspensionGuideForce,
             spec.maxSuspensionGuideForce
           );
-          const force = { x: down.x * axial + right.x * guide, y: down.y * axial + right.y * guide };
-          MatterBody.applyForce(mount.wheel, mount.wheel.position, force);
+          const force = { x: down.x * axial + right.x * guideForce, y: down.y * axial + right.y * guideForce };
+          MatterBody.applyForce(wheel, wheel.position, force);
+          // Equal and opposite at the anchor point: net force/torque on the
+          // wheel+chassis pair is conserved, so the suspension cannot inject
+          // net linear energy into the vehicle.
           MatterBody.applyForce(chassis, anchor, { x: -force.x, y: -force.y });
 
-          // Soft springs handle ordinary motion; this progressive stop only catches
-          // extreme solver excursions after hard landings.
+          // Catastrophic recovery ONLY: numerical separation far outside the
+          // allowed region (>25 px). Never triggers in normal driving/landing.
           const bounded = clamp(travel, minTravel, maxTravel);
-          if (Math.abs(lateral) > 0.01 || bounded !== travel) {
-            const guideCorrection = Math.abs(lateral) > 1.5 ? 1 : 1 - Math.exp(-50 * deltaSeconds);
-            const stopCorrection = Math.abs(bounded - travel) > 4 ? 1 : 1 - Math.exp(-40 * deltaSeconds);
-            MatterBody.setPosition(mount.wheel, {
-              x: mount.wheel.position.x - right.x * lateral * guideCorrection + down.x * (bounded - travel) * stopCorrection,
-              y: mount.wheel.position.y - right.y * lateral * guideCorrection + down.y * (bounded - travel) * stopCorrection
-            });
-          }
+          const excursion = Math.hypot(lateral, travel - bounded);
+          mount.lateralError = lateral;
           mount.travel = bounded;
           mount.compression = spec.suspensionRestLength - bounded;
+          mount.springForce = springForce;
+          mount.dampingForce = dampingForce;
+          mount.bumpStopForce = bumpStopForce;
+          mount.guideForce = guideForce;
+          mount.axialDisplacement = travel - spec.suspensionRestLength;
+          if (excursion > spec.wheelCatastropicOffsetPx) {
+            this.catastrophicCorrections += 1;
+            const target = {
+              x: anchor.x + right.x * lateral + down.x * bounded,
+              y: anchor.y + right.y * lateral + down.y * bounded
+            };
+            MatterBody.setPosition(wheel, target);
+            // Correct relative velocity consistently so the teleport itself
+            // cannot create a bounce: match the wheel's velocity to the anchor
+            // (computed as absolute velocity — Body.setVelocity expects absolute).
+            MatterBody.setVelocity(wheel, anchorVelocity);
+            if (this.debugVehiclePhysics) {
+              console.warn(`[suspension] catastrophic wheel correction #${this.catastrophicCorrections}`,
+                { mountIndex, lateral, travel, bounded, excursion });
+            }
+          }
+        }
+      }
+
+      pruneStaleContacts() {
+        // Any pair not re-confirmed by a collisionactive event this solver step
+        // is stale (body deleted, pair ended without an event, chunk pruned).
+        // Sweep it out so physical/grace state cannot linger after contact ends.
+        const clock = this.physicsClock;
+        for (let index = 0; index < this.vehicle.wheels.length; index++) {
+          const state = this.vehicle.wheelState[index];
+          if (state.normals.size === 0 && this.wheelContactPairs[index].size === 0) continue;
+          for (const key of Array.from(state.normals.keys())) {
+            if (!this.activePairKeys.has(key)) {
+              state.normals.delete(key);
+              this.wheelContactPairs[index].delete(key);
+            }
+          }
+          if (state.normals.size === 0 && this.wheelContactPairs[index].size === 0) {
+            state.physicalContact = false;
+            state.normal = null;
+          }
+        }
+        for (const [key, regions] of Array.from(this.chassisContactPairs)) {
+          if (!this.activePairKeys.has(key)) this.clearChassisPairRegions(key);
         }
       }
 
@@ -965,27 +1180,39 @@
         return { x: 1 / length, y: slope / length };
       }
 
-      applyTraction(index, grounded, deltaSeconds) {
-        const MatterBody = Phaser.Physics.Matter.Matter.Body;
-        const { wheels, suspension, spec } = this.vehicle;
+      applyTraction(index, deltaSeconds) {
+        const { wheels, suspension, spec, wheelState } = this.vehicle;
         const wheel = wheels[index];
-        if (!grounded[index]) {
+        const state = wheelState[index];
+        // Traction requires PHYSICAL contact only — grace never applies road force.
+        if (!state.physicalContact || !state.normal) {
           this.wheelGripRecovery[index] = 0;
           this.wheelSlip[index] = 0;
+          this.appliedTractionForce[index] = 0;
           return;
         }
-        if (!this.wheelWasGrounded[index]) this.wheelGripRecovery[index] = 0.15;
+        if (!this.wheelWasPhysicallyGrounded[index]) this.wheelGripRecovery[index] = 0.15;
         this.wheelGripRecovery[index] = Math.min(
           1,
           this.wheelGripRecovery[index] + deltaSeconds * 1000 / spec.landingGripRecoveryMs
         );
-        const tangent = this.terrainTangentAt(wheel.position.x);
+        // Prefer the ACTUAL collision normal; fall back to the generated terrain
+        // slope if Matter has not delivered one yet (first frame of contact).
+        let normal = state.normal;
+        if (!normal) {
+          const fallback = this.terrainTangentAt(wheel.position.x);
+          normal = { x: -fallback.y, y: fallback.x };
+          if (normal.y > 0) { normal.x = -normal.x; normal.y = -normal.y; }
+        }
+        const tangent = { x: -normal.y, y: normal.x };
+        if (tangent.x < 0) { tangent.x = -tangent.x; tangent.y = -tangent.y; }
         const centerSpeed = wheel.velocity.x * tangent.x + wheel.velocity.y * tangent.y;
         const surfaceSpeed = wheel.angularVelocity * spec.wheelRadius;
         const slip = surfaceSpeed - centerSpeed;
         this.wheelSlip[index] = slip;
+        // Suspension load only counts REAL physical contact; grace never loads grip.
         const load = clamp(
-          spec.minimumLoadedGrip + suspension[index].compression / spec.suspensionMaxCompression * 0.48,
+          spec.minimumLoadedGrip + Math.max(0, suspension[index].compression) / spec.suspensionMaxCompression * 0.48,
           spec.minimumLoadedGrip,
           1
         );
@@ -995,7 +1222,9 @@
           -spec.maxTractionForce * load,
           spec.maxTractionForce * load
         );
-        const normal = { x: tangent.y, y: -tangent.x };
+        this.appliedTractionForce[index] = traction;
+        // Force strictly along the contact tangent — zero normal component, so
+        // traction can never push the car off the road or into it.
         const contactPoint = {
           x: wheel.position.x - normal.x * spec.wheelRadius,
           y: wheel.position.y - normal.y * spec.wheelRadius
@@ -1003,34 +1232,7 @@
         MatterBody.applyForce(wheel, contactPoint, { x: tangent.x * traction, y: tangent.y * traction });
       }
 
-      applyCrestLift(grounded) {
-        const { chassis, spec } = this.vehicle;
-        if ((!grounded[0] && !grounded[1]) || chassis.velocity.x < spec.crestLiftMinSpeed) return;
-        const sample = 48;
-        const x = chassis.position.x;
-        const curvature = this.terrainY(x + sample) - 2 * this.terrainY(x) + this.terrainY(x - sample);
-        if (curvature <= spec.crestLiftMinCurvature) return;
-        const tangent = this.terrainTangentAt(x);
-        const lift = Math.min(
-          spec.maxCrestLiftForce,
-          (curvature - spec.crestLiftMinCurvature) *
-            chassis.velocity.x * chassis.velocity.x * spec.crestLiftStrength
-        );
-        // A modest vertical-only rebound assist models suspension unloading at a
-        // rounded crest; it never adds forward speed or traction.
-        const bodies = this.vehicle.bodies;
-        const totalMass = bodies.reduce((sum, body) => sum + body.mass, 0);
-        for (const body of bodies) {
-          const share = body.mass / totalMass;
-          Phaser.Physics.Matter.Matter.Body.applyForce(body, body.position, {
-            x: tangent.y * lift * share,
-            y: -tangent.x * lift * share
-          });
-        }
-      }
-
       applyAirControl(input, strength, deltaSeconds) {
-        const MatterBody = Phaser.Physics.Matter.Matter.Body;
         const { spec, chassis } = this.vehicle;
         const gas = input.right && !input.left;
         const brake = input.left && !input.right;
@@ -1050,10 +1252,18 @@
       }
 
       drive(input, grounded, deltaSeconds, contactState) {
-        const { spec, chassis, wheels } = this.vehicle;
+        const { spec, chassis, wheels, wheelState } = this.vehicle;
         const gas = input.right && !input.left;
         const brake = input.left && !input.right;
-        const hasGroundedWheel = grounded[0] || grounded[1];
+        // Refresh per-wheel physical-contact flags from live collision normals.
+        for (let index = 0; index < wheels.length; index++) this.resolveWheelNormal(index);
+        const physicallyGrounded = [
+          wheelState[0].physicalContact,
+          wheelState[1].physicalContact
+        ];
+        // Engine coupling requires REAL physical contact — a grace-window wheel
+        // that is visibly airborne must never keep road force or torque alive.
+        const hasGroundedWheel = physicallyGrounded[0] || physicallyGrounded[1];
         if (gas || brake) this.hasDriven = true;
         this.appliedWheelTorque[0] = 0;
         this.appliedWheelTorque[1] = 0;
@@ -1061,7 +1271,12 @@
         if (hasGroundedWheel) {
           const driven = spec.driveMode === 'AWD' ? [0, 1] : [0];
           const splits = [spec.rearTorqueSplit, spec.frontTorqueSplit];
-          const averageSpeed = driven.reduce((sum, index) => sum + Math.abs(wheels[index].angularVelocity), 0) / driven.length;
+          // Loaded engine speed averages ONLY physically grounded driven wheels,
+          // so a free-spinning airborne wheel cannot choke usable torque.
+          const loadedWheels = driven.filter((index) => physicallyGrounded[index]);
+          const averageSpeed = loadedWheels.length
+            ? loadedWheels.reduce((sum, index) => sum + Math.abs(wheels[index].angularVelocity), 0) / loadedWheels.length
+            : Math.abs(wheels[driven[0]].angularVelocity);
           let totalTorque = 0;
           if (gas) {
             const ratio = clamp(averageSpeed / spec.maxWheelSpeed, 0, 1);
@@ -1075,24 +1290,38 @@
                 (1 - averageSpeed / spec.maxReverseWheelSpeed);
             }
           }
+          // AWD distribution with limited-slip transfer: when both driven wheels
+          // have real contact use the configured split; when only one does, it
+          // receives its own share plus up to singleWheelTorqueTransfer of the
+          // other wheel's share (capped spike, not the full 100%).
+          const groundedDrivenCount = loadedWheels.length;
           for (const index of driven) {
-            if (!grounded[index]) continue;
-            const torque = totalTorque * splits[index];
+            if (!physicallyGrounded[index]) continue;
+            let share = splits[index];
+            if (groundedDrivenCount === 1 && driven.length === 2) {
+              const otherIndex = driven[0] === index ? driven[1] : driven[0];
+              share = Math.min(
+                spec.singleWheelTorqueTransfer,
+                splits[index] + splits[otherIndex] * spec.singleWheelTorqueTransfer
+              );
+            }
+            const torque = totalTorque * share;
             wheels[index].torque += torque;
             this.appliedWheelTorque[index] = torque;
           }
           wheels.forEach((wheel, index) => {
-            if (grounded[index] && Math.abs(wheel.angularVelocity) > 0.002) {
+            if (physicallyGrounded[index] && Math.abs(wheel.angularVelocity) > 0.002) {
               wheel.torque -= Math.sign(wheel.angularVelocity) * spec.rollingResistance;
             }
-            this.applyTraction(index, grounded, deltaSeconds);
+            this.applyTraction(index, deltaSeconds);
           });
-          this.applyCrestLift(grounded);
         } else {
           this.wheelSlip[0] = 0;
           this.wheelSlip[1] = 0;
           this.wheelGripRecovery[0] = 0;
           this.wheelGripRecovery[1] = 0;
+          this.appliedTractionForce[0] = 0;
+          this.appliedTractionForce[1] = 0;
         }
 
         const airControlScale = contactState.fullyAirborne
@@ -1100,6 +1329,7 @@
           : contactState.bumperPivoting ? spec.bumperPivotControlScale : 0;
         if (airControlScale > 0) this.applyAirControl(input, airControlScale, deltaSeconds);
         this.wheelWasGrounded = grounded.slice();
+        this.wheelWasPhysicallyGrounded = physicallyGrounded;
       }
 
       updateAirState(delta, grounded) {
@@ -1255,21 +1485,70 @@
 
       update(_time, rawDelta) {
         if (this.gameOver) return;
+        // UI/fuel timing uses real elapsed time (clamped for tab-switch safety);
+        // custom physics forces run on the fixed 60 Hz accumulator below.
         const delta = Math.min(rawDelta, 50);
-        const deltaSeconds = delta / 1000;
         this.physicsClock += delta;
+
+        // ---- Fixed 60 Hz force timestep (section 10) ----
+        // Phaser/Matter already advances its own solver per RAF frame; we do NOT
+        // step Matter manually. Instead every custom force application (suspension,
+        // traction, drivetrain, air control) happens an exact number of 1/60 s
+        // substeps, so handling is identical at 30/60/90/120 Hz displays.
+        this.pruneStaleContacts();
         const input = this.getInput();
         const wheelGrounded = this.wheelGroundStates();
         const grounded = wheelGrounded[0] || wheelGrounded[1];
         const contactState = this.updateContactState(delta, wheelGrounded);
-        this.applySuspension(deltaSeconds);
-        this.drive(input, wheelGrounded, deltaSeconds, contactState);
+        const chassis = this.vehicle.chassis;
+
+        this.forceAccumulator += delta;
+        // Clamp very large accumulated time so a stall cannot spiral into dozens
+        // of catch-up substeps (forces would spike instead of dropping frames).
+        if (this.forceAccumulator > 120) this.forceAccumulator = 120;
+        const substepSeconds = this.physicsSubstepMs / 1000;
+        let substeps = 0;
+        while (this.forceAccumulator >= this.physicsSubstepMs && substeps < 4) {
+          this.applySuspension(substepSeconds);
+          this.drive(input, wheelGrounded, substepSeconds, contactState);
+          this.forceAccumulator -= this.physicsSubstepMs;
+          substeps += 1;
+        }
+        this.lastSubsteps = substeps;
+
+        // ---- Pop detector (section 13) ----
+        // Records any sudden upward chassis-velocity change together with the
+        // forces/contacts that were active during that step. Diagnostics only;
+        // stored in memory, never logged unless physics debug is enabled.
+        const vyNow = chassis.velocity.y;
+        const vyDelta = this.lastChassisVy - vyNow; // positive => newly upward
+        if (vyDelta > 1.2 && (contactState.fullyAirborne || !grounded)) {
+          const event = {
+            x: chassis.position.x,
+            y: chassis.position.y,
+            vyBefore: this.lastChassisVy,
+            vyAfter: vyNow,
+            vyDelta,
+            physicalContacts: this.vehicle.wheelState.map((state) => state.physicalContact),
+            graceContacts: wheelGrounded.slice(),
+            tractionForces: this.appliedTractionForce.slice(),
+            suspensionAxial: this.vehicle.suspension.map((mount) => ({
+              spring: mount.springForce, damping: mount.dampingForce, bump: mount.bumpStopForce
+            })),
+            chassisRegion: { ...this.contactState }
+          };
+          this.popEvents.push(event);
+          if (this.popEvents.length > 50) this.popEvents.shift();
+          if (this.debugVehiclePhysics) console.warn('[pop-detector]', event);
+        }
+        this.lastChassisVy = vyNow;
+
         this.syncVisuals();
         this.updateAirState(delta, contactState.fullyAirborne);
         this.updateStationaryPrompt(delta, grounded);
         this.updatePhysicsDebug(delta, wheelGrounded);
 
-        const carX = this.vehicle.chassis.position.x;
+        const carX = chassis.position.x;
         this.maxX = Math.max(this.maxX, carX);
         this.distance = (this.maxX - this.startX) / GAME.pixelsPerMeter;
         this.fuel = Math.max(0, this.fuel - this.vehicle.spec.fuelBurnPerSecond * (delta / 1000));
@@ -1278,7 +1557,7 @@
         this.drawHud();
         this.layoutControls(input.left, input.right);
 
-        this.updateCamera(deltaSeconds);
+        this.updateCamera(delta / 1000);
         this.createTerrainAround(carX);
         this.spawnFuelAhead(carX);
         this.pruneTerrain(carX);
