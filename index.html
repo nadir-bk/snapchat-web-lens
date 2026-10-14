@@ -1,0 +1,1326 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#10172f">
+  <link rel="icon" href="data:,">
+  <title>Summit Sprint</title>
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%; margin: 0; overflow: hidden;
+      background: #10172f; touch-action: none; overscroll-behavior: none;
+      -webkit-user-select: none; user-select: none;
+    }
+    #game { position: fixed; inset: 0; }
+    #safe-area-probe {
+      position: fixed; pointer-events: none; visibility: hidden;
+      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+    }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <div id="game" aria-label="Summit Sprint game"></div>
+  <div id="safe-area-probe"></div>
+
+  <!-- Keep dependencies local: Web Lenses cannot load CDN scripts at runtime. -->
+  <script src="./phaser.min.js"></script>
+  <script src="./snap-api.js"></script>
+  <script>
+  (() => {
+    'use strict';
+
+    const GAME = {
+      title: 'SUMMIT SPRINT',
+      terrainChunkWidth: 960,
+      terrainStep: 16,
+      terrainThickness: 260,
+      terrainAhead: 2600,
+      terrainBehind: 1200,
+      fuelFirstDistance: 850,
+      fuelHeight: 58,
+      fuelPickupRadius: 34,
+      fuelSpacingInitial: 900,
+      fuelSpacingGrowth: 180,
+      fuelSpacingGrowthEvery: 4,
+      fuelSpacingVariation: 45,
+      fuelSpacingMax: 1800,
+      fuelPruneBehind: 1500,
+      flipAngleDegrees: 105,
+      flipRecoveryDelayMs: 2200,
+      wheelContactGraceMs: 85,
+      chassisContactGraceMs: 90,
+      roofContactDebounceMs: 180,
+      debugVehiclePhysics: false,
+      terrainOpeningEnd: 1100,
+      terrainEarlyEnd: 4500,
+      terrainMiddleEnd: 9500,
+      terrainLateEnd: 15500,
+      pixelsPerMeter: 10,
+      colors: {
+        sky: 0x10172f,
+        farHill: 0x29355a,
+        nearHill: 0x344867,
+        soil: 0x293a35,
+        grass: 0x62d67d,
+        grassEdge: 0xa1f28a,
+        ink: 0x0b1023,
+        cream: 0xfff4cf,
+        fuel: 0xffd54a,
+        danger: 0xff5d6c,
+        cyan: 0x60e6ef
+      }
+    };
+
+    // Add new models by cloning this entry and changing only these values.
+    const VEHICLES = {
+      summitGT: {
+        displayName: 'SUMMIT GT',
+        chassisWidth: 174,
+        chassisHeight: 42,
+        chassisDensity: 0.0022,
+        chassisFriction: 0.38,
+        wheelRadius: 23,
+        wheelVisualScale: 1.90,
+        wheelDensity: 0.0012,
+        wheelFriction: 0.48,
+        wheelFrictionStatic: 0.62,
+        axleX: 54,
+        axleY: -10,
+        suspensionRestLength: 23,
+        suspensionMaxCompression: 6,
+        suspensionMaxExtension: 8,
+        suspensionStiffness: 0.38,
+        suspensionCompressionDamping: 0.55,
+        suspensionReboundDamping: 0.48,
+        suspensionGuideStiffness: 0.78,
+        suspensionGuideDamping: 0.62,
+        suspensionBumpStiffness: 1.2,
+        maxSuspensionForce: 0.045,
+        maxSuspensionGuideForce: 0.055,
+
+        driveMode: 'AWD',
+        frontTorqueSplit: 0.45,
+        rearTorqueSplit: 0.55,
+        maxEngineTorque: 0.56,
+        maxWheelSpeed: 1.05,
+        lowSpeedTorqueMultiplier: 1.35,
+        reverseTorqueMultiplier: 0.68,
+        brakeTorque: 0.36,
+        rollingResistance: 0.008,
+        reverseEngageSpeed: 0.42,
+        maxReverseWheelSpeed: 0.46,
+
+        tireGrip: 0.009,
+        maxTractionForce: 0.026,
+        slipThreshold: 0.25,
+        landingGripRecoveryMs: 180,
+        minimumLoadedGrip: 0.38,
+        crestLiftMinSpeed: 6.0,
+        crestLiftMinCurvature: 1.2,
+        crestLiftStrength: 0.0022,
+        maxCrestLiftForce: 0.25,
+
+        airControlTorque: 0.12,
+        maxAirAngularSpeed: 0.075,
+        airAngularDamping: 0.28,
+        bumperPivotControlScale: 0.50,
+        fuelBurnPerSecond: 2.05,
+        bodyTexture: 'summit-gt-body',
+        wheelTexture: 'summit-gt-wheel',
+        visualWidth: 190,
+        visualHeight: 63.3,
+        bodyOffsetY: 0,
+        color: 0xff7557,
+        accent: 0x60e6ef
+      }
+    };
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function smoothstep(edge0, edge1, value) {
+      const t = clamp((value - edge0) / (edge1 - edge0), 0, 1);
+      return t * t * (3 - 2 * t);
+    }
+
+    function normalizedAngle(angle) {
+      return Math.atan2(Math.sin(angle), Math.cos(angle));
+    }
+
+    function safeInsets() {
+      const style = getComputedStyle(document.getElementById('safe-area-probe'));
+      return {
+        top: parseFloat(style.paddingTop) || 0,
+        right: parseFloat(style.paddingRight) || 0,
+        bottom: parseFloat(style.paddingBottom) || 0,
+        left: parseFloat(style.paddingLeft) || 0
+      };
+    }
+
+    class SnapBridge {
+      constructor() {
+        this.api = window.snapchat || null;
+        this.ready = false;
+      }
+
+      async init() {
+        if (!this.api?.init) return;
+        try {
+          await this.api.init();
+          this.ready = true;
+        } catch (error) {
+          console.warn('Snap features unavailable; using local fallbacks.', error);
+        }
+      }
+
+      supports(name) {
+        return this.ready && this.api.isSupported?.(name);
+      }
+
+      async loadBest() {
+        if (!this.supports('storage')) return 0;
+        try {
+          const saved = await this.api.storage.get('bestDistance');
+          return saved?.found ? Number(saved.value) || 0 : 0;
+        } catch (_) {
+          return 0;
+        }
+      }
+
+      async saveBest(distance) {
+        if (!this.supports('storage')) return;
+        try { await this.api.storage.set('bestDistance', distance); } catch (_) {}
+      }
+
+      async submitScore(distance) {
+        if (!this.supports('leaderboards')) return;
+        try {
+          await this.api.leaderboards.submitScore({
+            leaderboardId: 'distance',
+            score: Math.max(0, Math.floor(distance))
+          });
+        } catch (_) {}
+      }
+    }
+
+    class VehicleFactory {
+      static create(scene, x, y, spec) {
+        const group = -7; // Negative group: car parts do not collide with one another.
+        const common = { collisionFilter: { group }, sleepThreshold: Infinity };
+        const chassis = scene.matter.add.rectangle(x, y, spec.chassisWidth, spec.chassisHeight, {
+          ...common,
+          label: 'chassis',
+          density: spec.chassisDensity,
+          friction: spec.chassisFriction,
+          frictionAir: 0.010,
+          chamfer: { radius: 11 }
+        });
+
+        const wheelOptions = {
+          ...common,
+          label: 'wheel',
+          density: spec.wheelDensity,
+          friction: spec.wheelFriction,
+          frictionStatic: spec.wheelFrictionStatic,
+          restitution: 0.035,
+          frictionAir: 0.008,
+          slop: 0.08
+        };
+        const rear = scene.matter.add.circle(
+          x - spec.axleX, y + spec.axleY + spec.suspensionRestLength,
+          spec.wheelRadius, wheelOptions
+        );
+        const front = scene.matter.add.circle(
+          x + spec.axleX, y + spec.axleY + spec.suspensionRestLength,
+          spec.wheelRadius, wheelOptions
+        );
+
+        // Artwork stays independent from physics: replace texture keys or dimensions
+        // without changing the Matter bodies, constraints, or syncVisuals() logic.
+        const chassisVisual = scene.add.container(x, y).setDepth(20);
+        if (spec.bodyTexture && scene.textures.exists(spec.bodyTexture)) {
+          chassisVisual.add(
+            scene.add.image(0, spec.bodyOffsetY || 0, spec.bodyTexture)
+              .setDisplaySize(spec.visualWidth, spec.visualHeight)
+          );
+        } else {
+          const body = scene.add.rectangle(0, 0, spec.chassisWidth, spec.chassisHeight, spec.color)
+            .setStrokeStyle(5, GAME.colors.ink);
+          const cab = scene.add.rectangle(22, -24, 57, 28, spec.accent)
+            .setStrokeStyle(5, GAME.colors.ink);
+          chassisVisual.add([body, cab]);
+        }
+
+        const wheelVisual = (wheel) => {
+          const container = scene.add.container(wheel.position.x, wheel.position.y).setDepth(19);
+          if (spec.wheelTexture && scene.textures.exists(spec.wheelTexture)) {
+            container.add(
+              scene.add.image(0, 0, spec.wheelTexture)
+                .setDisplaySize(
+                  spec.wheelRadius * (spec.wheelVisualScale || 2),
+                  spec.wheelRadius * (spec.wheelVisualScale || 2)
+                )
+            );
+          } else {
+            const tire = scene.add.circle(0, 0, spec.wheelRadius, GAME.colors.ink)
+              .setStrokeStyle(4, 0x000000);
+            const rim = scene.add.circle(0, 0, spec.wheelRadius * 0.46, 0xb9c5d8)
+              .setStrokeStyle(4, 0x4d5870);
+            const spoke = scene.add.rectangle(0, 0, spec.wheelRadius * 1.18, 5, 0x4d5870);
+            container.add([tire, rim, spoke]);
+          }
+          return container;
+        };
+
+        return {
+          spec,
+          chassis,
+          wheels: [rear, front],
+          driveWheel: rear,
+          suspension: [
+            { wheel: rear, axleX: -spec.axleX, travel: spec.suspensionRestLength, compression: 0 },
+            { wheel: front, axleX: spec.axleX, travel: spec.suspensionRestLength, compression: 0 }
+          ],
+          visuals: {
+            chassis: chassisVisual,
+            wheels: [wheelVisual(rear), wheelVisual(front)]
+          },
+          bodies: [chassis, rear, front]
+        };
+      }
+    }
+
+    class DriveScene extends Phaser.Scene {
+      constructor() {
+        super('drive');
+      }
+
+      preload() {
+        this.load.image('summit-gt-body', './assets/summit-gt-body.png');
+        this.load.image('summit-gt-wheel', './assets/summit-gt-wheel.png');
+      }
+
+      create() {
+        this.gameOver = false;
+        this.fuel = 100;
+        this.startX = 180;
+        this.maxX = this.startX;
+        this.distance = 0;
+        this.bonusPoints = 0;
+        this.flipCount = 0;
+        this.bestDistance = 0;
+        this.hasDriven = false;
+        this.stationaryTime = 0;
+        this.wasGrounded = false;
+        this.airTime = 0;
+        this.airRotation = 0;
+        this.lastAirAngle = 0;
+        this.reverseBarrierX = this.startX - 560;
+        this.nextFuelX = this.startX + GAME.fuelFirstDistance;
+        this.nextFuelIndex = 0;
+        this.flipRecoveryTime = 0;
+        this.physicsClock = 0;
+        this.wheelContactPairs = [new Set(), new Set()];
+        this.wheelLastContact = [-Infinity, -Infinity];
+        this.chassisContactPairs = new Map();
+        this.chassisContactRegions = {
+          roof: new Set(), rearBumper: new Set(), frontBumper: new Set(), underside: new Set()
+        };
+        this.chassisRegionLastContact = {
+          roof: -Infinity, rearBumper: -Infinity, frontBumper: -Infinity, underside: -Infinity
+        };
+        this.roofContactStableTime = 0;
+        this.contactState = null;
+        this.wheelWasGrounded = [false, false];
+        this.wheelGripRecovery = [0, 0];
+        this.wheelSlip = [0, 0];
+        this.appliedWheelTorque = [0, 0];
+        this.filteredCameraX = this.startX;
+        this.debugVehiclePhysics = GAME.debugVehiclePhysics || new URLSearchParams(location.search).has('physicsDebug');
+        this.chunks = new Map();
+        this.terrainBodies = [];
+        this.fuels = new Map();
+        this.insets = safeInsets();
+
+        this.matter.world.setBounds(-2000, -1200, 1000000, this.scale.height + 2200, 256, false, false, false, true);
+        this.createBackdrop();
+        this.createTerrainAround(0);
+        this.reverseBarrier = this.matter.add.rectangle(
+          this.reverseBarrierX - 55,
+          this.initialHeight * 0.5,
+          110,
+          this.initialHeight + 2400,
+          { isStatic: true, label: 'reverseBarrier', friction: 0.9, restitution: 0 }
+        );
+
+        const startY = this.terrainY(this.startX) - 105;
+        this.vehicle = VehicleFactory.create(this, this.startX, startY, VEHICLES.summitGT);
+        this.filteredCameraX = this.vehicle.chassis.position.x;
+        this.createHud();
+        this.createControls();
+        this.createGiveUpPrompt();
+
+        this.cameras.main.setBackgroundColor(GAME.colors.sky);
+        this.cameras.main.roundPixels = false;
+        this.input.addPointer(2);
+        this.keys = this.input.keyboard?.addKeys('A,D,LEFT,RIGHT,SPACE,B');
+        this.keys?.B?.on('down', () => this.togglePhysicsDebug());
+
+        this.matter.world.on('collisionstart', this.onCollisionStart, this);
+        this.matter.world.on('collisionactive', this.onCollisionActive, this);
+        this.matter.world.on('collisionend', this.onCollisionEnd, this);
+        this.scale.on('resize', this.onResize, this);
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
+        document.addEventListener('visibilitychange', this.visibilityHandler = () => {
+          if (!this.gameOver) this.matter.world.enabled = !document.hidden;
+        });
+
+        this.snapBridge = snapBridge;
+        this.snapBridge.loadBest().then((best) => { this.bestDistance = best; });
+        this.createPhysicsDebug();
+      }
+
+      onShutdown() {
+        this.matter?.world?.off('collisionstart', this.onCollisionStart, this);
+        this.matter?.world?.off('collisionactive', this.onCollisionActive, this);
+        this.matter?.world?.off('collisionend', this.onCollisionEnd, this);
+        this.scale?.off('resize', this.onResize, this);
+        this.input?.off('pointerdown', this.onScenePointerDown, this);
+        document.removeEventListener('visibilitychange', this.visibilityHandler);
+      }
+
+      createBackdrop() {
+        this.backdrop = this.add.graphics().setScrollFactor(0).setDepth(-30);
+        this.drawBackdrop();
+      }
+
+      drawBackdrop() {
+        const w = this.scale.width;
+        const h = this.scale.height;
+        const g = this.backdrop;
+        g.clear();
+        g.fillStyle(GAME.colors.sky, 1).fillRect(0, 0, w, h);
+        g.fillStyle(0xffd46a, 0.9).fillCircle(w * 0.79, h * 0.2, Math.min(w, h) * 0.085);
+        g.fillStyle(GAME.colors.farHill, 1);
+        g.beginPath().moveTo(0, h * 0.72);
+        g.lineTo(w * 0.24, h * 0.48).lineTo(w * 0.42, h * 0.68)
+          .lineTo(w * 0.68, h * 0.38).lineTo(w, h * 0.69).lineTo(w, h).lineTo(0, h).closePath().fillPath();
+        g.fillStyle(GAME.colors.nearHill, 1);
+        g.beginPath().moveTo(0, h * 0.78);
+        g.lineTo(w * 0.30, h * 0.57).lineTo(w * 0.52, h * 0.75)
+          .lineTo(w * 0.84, h * 0.53).lineTo(w, h * 0.69).lineTo(w, h).lineTo(0, h).closePath().fillPath();
+      }
+
+      terrainY(x) {
+        const base = Math.max(560, this.initialHeight * 0.72);
+        const distance = Math.max(0, x - this.startX);
+        const early = smoothstep(GAME.terrainOpeningEnd, GAME.terrainEarlyEnd, distance);
+        const middle = smoothstep(GAME.terrainEarlyEnd, GAME.terrainMiddleEnd, distance);
+        const late = smoothstep(GAME.terrainMiddleEnd, GAME.terrainLateEnd, distance);
+
+        // Each deterministic wave band fades in gradually, so difficulty grows without seams.
+        let y = base;
+        y += early * (Math.sin(x * 0.00225 + 0.4) * 34 + Math.sin(x * 0.0047) * 12);
+        y += middle * (Math.sin(x * 0.00115 + 1.7) * 54 + Math.sin(x * 0.00315 + 0.6) * 38);
+        y += late * (Math.sin(x * 0.00155 + 2.4) * 64 + Math.sin(x * 0.00405 + 1.2) * 32);
+
+        // Later authored profiles provide momentum climbs, rounded crests, and long landings.
+        y += this.authoredHillY(distance, 9800, 900, 300, 1150, 230);
+        y += this.authoredHillY(distance, 14500, 820, 340, 1250, 300);
+        if (distance > 19000) {
+          const cycle = 5200;
+          const local = (distance - 19000) % cycle;
+          const cycleIndex = Math.floor((distance - 19000) / cycle);
+          const height = 310 + (cycleIndex % 3) * 20;
+          y += this.authoredHillY(local, 700, 820, 360, 1350, height);
+        }
+        return y;
+      }
+
+      authoredHillY(x, start, climbWidth, crestWidth, descentWidth, height) {
+        if (x <= start || x >= start + climbWidth + crestWidth + descentWidth) return 0;
+        if (x < start + climbWidth) return -height * smoothstep(start, start + climbWidth, x);
+        if (x < start + climbWidth + crestWidth) return -height;
+        return -height * (1 - smoothstep(
+          start + climbWidth + crestWidth,
+          start + climbWidth + crestWidth + descentWidth,
+          x
+        ));
+      }
+
+      createTerrainAround(x) {
+        const first = Math.floor((x - GAME.terrainBehind) / GAME.terrainChunkWidth) * GAME.terrainChunkWidth;
+        const last = x + GAME.terrainAhead;
+        for (let chunkX = first; chunkX <= last; chunkX += GAME.terrainChunkWidth) {
+          if (!this.chunks.has(chunkX)) this.createTerrainChunk(chunkX);
+        }
+      }
+
+      createTerrainChunk(chunkX) {
+        const points = [];
+        const bodies = [];
+        const bottom = this.initialHeight + 850;
+        for (let x = chunkX; x <= chunkX + GAME.terrainChunkWidth; x += GAME.terrainStep) {
+          points.push(new Phaser.Math.Vector2(x, this.terrainY(x)));
+        }
+
+        const graphics = this.add.graphics().setDepth(2);
+        graphics.fillStyle(GAME.colors.soil, 1);
+        graphics.beginPath().moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) graphics.lineTo(points[i].x, points[i].y);
+        graphics.lineTo(points[points.length - 1].x, bottom).lineTo(points[0].x, bottom).closePath().fillPath();
+        graphics.lineStyle(10, GAME.colors.grassEdge, 1).beginPath().moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) graphics.lineTo(points[i].x, points[i].y);
+        graphics.strokePath();
+        graphics.lineStyle(5, GAME.colors.grass, 1).strokePath();
+
+        for (let i = 0; i < points.length - 1; i++) {
+          const a = points[i];
+          const b = points[i + 1];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const length = Math.hypot(dx, dy) + 0.25;
+          const angle = Math.atan2(dy, dx);
+          const midX = (a.x + b.x) * 0.5;
+          const midY = (a.y + b.y) * 0.5;
+          const normalX = -Math.sin(angle);
+          const normalY = Math.cos(angle);
+          const body = this.matter.add.rectangle(
+            midX + normalX * GAME.terrainThickness * 0.5,
+            midY + normalY * GAME.terrainThickness * 0.5,
+            length,
+            GAME.terrainThickness,
+            { isStatic: true, angle, label: 'terrain', friction: 0.58, frictionStatic: 0.72, restitution: 0, slop: 0.08 }
+          );
+          bodies.push(body);
+          this.terrainBodies.push(body);
+        }
+        this.chunks.set(chunkX, { graphics, bodies });
+      }
+
+      pruneTerrain(carX) {
+        const cutoff = carX - GAME.terrainBehind - GAME.terrainChunkWidth;
+        for (const [chunkX, chunk] of this.chunks) {
+          if (chunkX >= cutoff) continue;
+          chunk.graphics.destroy();
+          for (const body of chunk.bodies) {
+            this.matter.world.remove(body);
+            const index = this.terrainBodies.indexOf(body);
+            if (index >= 0) this.terrainBodies.splice(index, 1);
+          }
+          this.chunks.delete(chunkX);
+        }
+      }
+
+      spawnFuelAhead(carX) {
+        while (this.nextFuelX < carX + GAME.terrainAhead - 250) {
+          const roadX = this.nextFuelX;
+          const sample = 12;
+          const slope = (this.terrainY(roadX + sample) - this.terrainY(roadX - sample)) / (sample * 2);
+          const normalLength = Math.hypot(slope, 1);
+          const normalX = slope / normalLength;
+          const normalY = -1 / normalLength;
+          this.createFuel(
+            roadX + normalX * GAME.fuelHeight,
+            this.terrainY(roadX) + normalY * GAME.fuelHeight
+          );
+          this.nextFuelX += this.fuelSpacingForIndex(this.nextFuelIndex);
+          this.nextFuelIndex += 1;
+        }
+      }
+
+      fuelSpacingForIndex(index) {
+        // Every four pickups add a fixed difficulty step; the repeating variation is fair across runs.
+        const tier = Math.floor(index / GAME.fuelSpacingGrowthEvery);
+        const base = Math.min(GAME.fuelSpacingInitial + tier * GAME.fuelSpacingGrowth, GAME.fuelSpacingMax);
+        const variationPattern = [-1, 0.35, 1, -0.35];
+        return Math.min(base + variationPattern[index % variationPattern.length] * GAME.fuelSpacingVariation, GAME.fuelSpacingMax);
+      }
+
+      createFuel(x, y) {
+        const body = this.matter.add.circle(x, y, GAME.fuelPickupRadius, { isStatic: true, isSensor: true, label: 'fuel' });
+        const g = this.add.graphics();
+        g.fillStyle(GAME.colors.fuel, 1).fillRoundedRect(-21, -26, 42, 52, 8);
+        g.lineStyle(5, GAME.colors.ink, 1).strokeRoundedRect(-21, -26, 42, 52, 8);
+        g.fillStyle(GAME.colors.ink, 1).fillRect(6, -34, 17, 12);
+        g.lineStyle(5, GAME.colors.ink, 1).beginPath().moveTo(-10, -3).lineTo(10, -3).moveTo(0, -13).lineTo(0, 7).strokePath();
+        const visual = this.add.container(x, y, [g]).setDepth(12);
+        this.fuels.set(body.id, { body, visual });
+      }
+
+      pruneFuel(carX) {
+        const cutoff = carX - GAME.fuelPruneBehind;
+        for (const [id, fuel] of this.fuels) {
+          if (fuel.body.position.x >= cutoff) continue;
+          this.matter.world.remove(fuel.body);
+          fuel.visual.destroy();
+          this.fuels.delete(id);
+        }
+      }
+
+      collectFuel(body) {
+        const fuel = this.fuels.get(body.id);
+        if (!fuel) return;
+        this.fuel = 100;
+        this.matter.world.remove(fuel.body);
+        this.tweens.add({
+          targets: fuel.visual,
+          scale: 1.6,
+          alpha: 0,
+          duration: 180,
+          onComplete: () => fuel.visual.destroy()
+        });
+        this.fuels.delete(body.id);
+        this.flashHud(GAME.colors.fuel);
+      }
+
+      onCollisionStart(event) {
+        if (this.gameOver) return;
+        for (const pair of event.pairs) {
+          const a = pair.bodyA;
+          const b = pair.bodyB;
+          if (a.label === 'fuel' && this.vehicle.bodies.includes(b)) this.collectFuel(a);
+          else if (b.label === 'fuel' && this.vehicle.bodies.includes(a)) this.collectFuel(b);
+          this.trackWheelTerrainPair(pair, true);
+          this.trackChassisTerrainPair(pair, true);
+        }
+      }
+
+      onCollisionActive(event) {
+        if (this.gameOver) return;
+        for (const pair of event.pairs) {
+          this.trackWheelTerrainPair(pair, true);
+          this.trackChassisTerrainPair(pair, true);
+        }
+      }
+
+      onCollisionEnd(event) {
+        for (const pair of event.pairs) {
+          this.trackWheelTerrainPair(pair, false);
+          this.trackChassisTerrainPair(pair, false);
+        }
+      }
+
+      trackWheelTerrainPair(pair, active) {
+        const a = pair.bodyA;
+        const b = pair.bodyB;
+        if (a.label !== 'terrain' && b.label !== 'terrain') return;
+        const wheel = a.label === 'terrain' ? b : a;
+        const index = this.vehicle.wheels.indexOf(wheel);
+        if (index < 0) return;
+        const key = pair.id || `${a.id}:${b.id}`;
+        if (active) {
+          this.wheelContactPairs[index].add(key);
+          this.wheelLastContact[index] = this.physicsClock;
+        } else {
+          this.wheelContactPairs[index].delete(key);
+        }
+      }
+
+      clearChassisPairRegions(key) {
+        const previous = this.chassisContactPairs.get(key);
+        if (!previous) return;
+        for (const region of previous) this.chassisContactRegions[region].delete(key);
+        this.chassisContactPairs.delete(key);
+      }
+
+      trackChassisTerrainPair(pair, active) {
+        const a = pair.bodyA;
+        const b = pair.bodyB;
+        const chassis = this.vehicle.chassis;
+        if (!((a === chassis && b.label === 'terrain') || (b === chassis && a.label === 'terrain'))) return;
+        const key = pair.id || `${a.id}:${b.id}`;
+        this.clearChassisPairRegions(key);
+        if (!active) return;
+
+        const contacts = (pair.activeContacts || [])
+          .map((contact) => contact?.vertex || contact)
+          .filter((point) => point && Number.isFinite(point.x) && Number.isFinite(point.y));
+        if (!contacts.length && pair.collision?.supports) {
+          contacts.push(...pair.collision.supports.filter((point) =>
+            point && Number.isFinite(point.x) && Number.isFinite(point.y)
+          ));
+        }
+        if (!contacts.length) contacts.push(chassis.position);
+        const cos = Math.cos(chassis.angle);
+        const sin = Math.sin(chassis.angle);
+        const regions = new Set();
+        for (const point of contacts) {
+          const dx = point.x - chassis.position.x;
+          const dy = point.y - chassis.position.y;
+          const localX = dx * cos + dy * sin;
+          const localY = -dx * sin + dy * cos;
+          const sideThreshold = this.vehicle.spec.chassisWidth * 0.36;
+          if (localX < -sideThreshold) regions.add('rearBumper');
+          else if (localX > sideThreshold) regions.add('frontBumper');
+          else if (localY < -this.vehicle.spec.chassisHeight * 0.20) regions.add('roof');
+          else if (localY > this.vehicle.spec.chassisHeight * 0.12) regions.add('underside');
+          else regions.add(localY < 0 ? 'roof' : 'underside');
+        }
+        this.chassisContactPairs.set(key, regions);
+        for (const region of regions) {
+          this.chassisContactRegions[region].add(key);
+          this.chassisRegionLastContact[region] = this.physicsClock;
+        }
+      }
+
+      createHud() {
+        this.hud = this.add.graphics().setScrollFactor(0).setDepth(100);
+        this.hudText = this.add.text(22, 0, GAME.title, {
+          fontFamily: 'Arial, sans-serif', fontSize: '17px', fontStyle: '900', color: '#fff4cf',
+          stroke: '#0b1023', strokeThickness: 5
+        }).setScrollFactor(0).setDepth(101);
+        this.distanceText = this.add.text(0, 0, '0 m', {
+          fontFamily: 'Arial, sans-serif', fontSize: '23px', fontStyle: '900', color: '#ffffff',
+          stroke: '#0b1023', strokeThickness: 6
+        }).setOrigin(1, 0).setScrollFactor(0).setDepth(101);
+        this.scoreText = this.add.text(0, 0, 'SCORE  0', {
+          fontFamily: 'Arial, sans-serif', fontSize: '13px', fontStyle: '900', color: '#60e6ef',
+          stroke: '#0b1023', strokeThickness: 4
+        }).setOrigin(1, 0).setScrollFactor(0).setDepth(101);
+        this.fuelLabel = this.add.text(22, 0, 'FUEL', {
+          fontFamily: 'Arial, sans-serif', fontSize: '12px', fontStyle: '900', color: '#ffffff'
+        }).setScrollFactor(0).setDepth(101);
+        this.flipWarning = this.add.text(0, 0, '', {
+          fontFamily: 'Arial, sans-serif', fontSize: '23px', fontStyle: '900', color: '#fff4cf',
+          stroke: '#0b1023', strokeThickness: 7, align: 'center'
+        }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(165).setVisible(false);
+        this.layoutHud();
+      }
+
+      layoutHud() {
+        this.insets = safeInsets();
+        const top = this.insets.top + 17;
+        this.hudText.setPosition(this.insets.left + 20, top);
+        this.distanceText.setPosition(this.scale.width - this.insets.right - 20, top);
+        this.scoreText.setPosition(this.scale.width - this.insets.right - 20, top + 34);
+        this.fuelLabel.setPosition(this.insets.left + 22, top + 39);
+        this.flipWarning.setPosition(this.scale.width * 0.5, top + 92);
+      }
+
+      drawHud() {
+        const g = this.hud;
+        const top = this.insets.top + 71;
+        const left = this.insets.left + 20;
+        const width = Math.min(280, this.scale.width - this.insets.left - this.insets.right - 40);
+        const amount = clamp(this.fuel / 100, 0, 1);
+        const color = amount < 0.25 ? GAME.colors.danger : amount < 0.5 ? GAME.colors.fuel : GAME.colors.cyan;
+        g.clear();
+        g.fillStyle(GAME.colors.ink, 0.88).fillRoundedRect(left, top, width, 20, 10);
+        if (amount > 0) g.fillStyle(color, 1).fillRoundedRect(left + 4, top + 4, (width - 8) * amount, 12, 6);
+      }
+
+      flashHud(color) {
+        this.cameras.main.flash(110, (color >> 16) & 255, (color >> 8) & 255, color & 255, false);
+      }
+
+      createControls() {
+        this.controlGraphics = this.add.graphics().setScrollFactor(0).setDepth(90);
+        this.leftLabel = this.add.text(0, 0, 'BRAKE', {
+          fontFamily: 'Arial, sans-serif', fontSize: '15px', fontStyle: '900', color: '#ffffff'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(91).setAlpha(0.72);
+        this.rightLabel = this.add.text(0, 0, 'GAS', {
+          fontFamily: 'Arial, sans-serif', fontSize: '15px', fontStyle: '900', color: '#ffffff'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(91).setAlpha(0.72);
+        this.layoutControls(false, false);
+      }
+
+      createGiveUpPrompt() {
+        const background = this.add.rectangle(0, 0, 210, 58, GAME.colors.cream)
+          .setStrokeStyle(5, GAME.colors.ink).setInteractive({ useHandCursor: true });
+        const text = this.add.text(0, 0, 'STUCK?  GIVE UP', {
+          fontFamily: 'Arial, sans-serif', fontSize: '16px', fontStyle: '900', color: '#0b1023'
+        }).setOrigin(0.5);
+        this.giveUpPrompt = this.add.container(0, 0, [background, text])
+          .setScrollFactor(0).setDepth(170).setSize(210, 58)
+          .setVisible(false).setActive(false);
+        this.giveUpHitArea = this.add.zone(0, 0, 210, 58)
+          .setScrollFactor(0).setDepth(171).setVisible(false).setActive(false)
+          .setInteractive({ useHandCursor: true });
+        this.giveUpHitArea.on('pointerdown', () => this.endGame('RUN ENDED'));
+        this.input.on('pointerdown', this.onScenePointerDown, this);
+        this.layoutGiveUpPrompt();
+      }
+
+      onScenePointerDown(pointer) {
+        if (!this.giveUpPrompt?.visible || this.gameOver) return;
+        const halfWidth = 105;
+        const halfHeight = 29;
+        if (
+          Math.abs(pointer.x - this.giveUpPrompt.x) <= halfWidth &&
+          Math.abs(pointer.y - this.giveUpPrompt.y) <= halfHeight
+        ) {
+          this.endGame('RUN ENDED');
+        }
+      }
+
+      layoutGiveUpPrompt() {
+        const x = this.scale.width * 0.5;
+        const y = this.scale.height * 0.67;
+        this.giveUpPrompt?.setPosition(x, y);
+        this.giveUpHitArea?.setPosition(x, y);
+      }
+
+      createPhysicsDebug() {
+        this.physicsDebugGraphics = this.add.graphics().setDepth(180).setVisible(this.debugVehiclePhysics);
+        this.physicsDebugText = this.add.text(12, 112, '', {
+          fontFamily: 'monospace', fontSize: '11px', color: '#ffffff',
+          backgroundColor: '#080b18dd', padding: { x: 7, y: 6 }
+        }).setScrollFactor(0).setDepth(181).setVisible(this.debugVehiclePhysics);
+      }
+
+      togglePhysicsDebug() {
+        this.debugVehiclePhysics = !this.debugVehiclePhysics;
+        this.physicsDebugGraphics.setVisible(this.debugVehiclePhysics);
+        this.physicsDebugText.setVisible(this.debugVehiclePhysics);
+      }
+
+      updatePhysicsDebug(delta, grounded) {
+        if (!this.debugVehiclePhysics) return;
+        const { chassis, wheels, suspension, spec } = this.vehicle;
+        const cos = Math.cos(chassis.angle);
+        const sin = Math.sin(chassis.angle);
+        const right = { x: cos, y: sin };
+        const down = { x: -sin, y: cos };
+        this.physicsDebugGraphics.clear();
+        suspension.forEach((mount, index) => {
+          const anchor = {
+            x: chassis.position.x + right.x * mount.axleX + down.x * spec.axleY,
+            y: chassis.position.y + right.y * mount.axleX + down.y * spec.axleY
+          };
+          this.physicsDebugGraphics.lineStyle(3, grounded[index] ? 0x62d67d : 0xff5d6c, 0.95)
+            .lineBetween(anchor.x, anchor.y, mount.wheel.position.x, mount.wheel.position.y);
+        });
+        this.physicsDebugText.setText([
+          `DRIVE    ${spec.driveMode}`,
+          `CONTACT  R:${grounded[0] ? 'YES' : 'NO '} F:${grounded[1] ? 'YES' : 'NO '}`,
+          `CHASSIS  ${this.contactState?.roofTouching ? 'ROOF ' : ''}${this.contactState?.rearBumperTouching ? 'REAR ' : ''}${this.contactState?.frontBumperTouching ? 'FRONT ' : ''}${this.contactState?.undersideTouching ? 'UNDER' : ''}`,
+          `STATE    ${this.contactState?.fullyAirborne ? 'AIR' : this.contactState?.bumperPivoting ? 'PIVOT' : this.contactState?.roofTrapped ? 'ROOF TRAPPED' : 'GROUND'}`,
+          `SPEED    ${(chassis.velocity.x * 60 / GAME.pixelsPerMeter).toFixed(1)} m/s`,
+          `WHEEL ω  R:${wheels[0].angularVelocity.toFixed(3)} F:${wheels[1].angularVelocity.toFixed(3)}`,
+          `SLIP     R:${this.wheelSlip[0].toFixed(2)} F:${this.wheelSlip[1].toFixed(2)}`,
+          `TORQUE   R:${this.appliedWheelTorque[0].toFixed(3)} F:${this.appliedWheelTorque[1].toFixed(3)}`,
+          `SUSP PX  R:${suspension[0].compression.toFixed(1)} F:${suspension[1].compression.toFixed(1)}`,
+          `FPS      ${(1000 / Math.max(delta, 1)).toFixed(0)}`
+        ]);
+      }
+
+      showGiveUpPrompt(show) {
+        if (!this.giveUpPrompt || this.giveUpPrompt.visible === show) return;
+        this.giveUpPrompt.setVisible(show).setActive(show);
+        this.giveUpHitArea.setVisible(show).setActive(show);
+        if (show) {
+          this.giveUpPrompt.setScale(0.8).setAlpha(0);
+          this.tweens.add({ targets: this.giveUpPrompt, scale: 1, alpha: 1, duration: 160 });
+        }
+      }
+
+      layoutControls(leftDown, rightDown) {
+        const w = this.scale.width;
+        const h = this.scale.height;
+        const bottom = this.insets.bottom + 22;
+        const y = h - bottom - 42;
+        const radius = clamp(w * 0.105, 38, 58);
+        this.controlGraphics.clear();
+        this.controlGraphics.fillStyle(0x0b1023, leftDown ? 0.62 : 0.32).fillCircle(w * 0.19, y, radius);
+        this.controlGraphics.lineStyle(3, 0xffffff, leftDown ? 0.85 : 0.34).strokeCircle(w * 0.19, y, radius);
+        this.controlGraphics.fillStyle(0x0b1023, rightDown ? 0.62 : 0.32).fillCircle(w * 0.81, y, radius);
+        this.controlGraphics.lineStyle(3, 0xffffff, rightDown ? 0.85 : 0.34).strokeCircle(w * 0.81, y, radius);
+        this.leftLabel.setPosition(w * 0.19, y);
+        this.rightLabel.setPosition(w * 0.81, y);
+      }
+
+      getInput() {
+        let left = !!(this.keys?.A.isDown || this.keys?.LEFT.isDown);
+        let right = !!(this.keys?.D.isDown || this.keys?.RIGHT.isDown || this.keys?.SPACE.isDown);
+        for (const pointer of this.input.manager.pointers) {
+          if (!pointer.isDown) continue;
+          if (pointer.x < this.scale.width * 0.5) left = true;
+          else right = true;
+        }
+        return { left, right };
+      }
+
+      wheelGroundStates() {
+        return this.vehicle.wheels.map((_, index) =>
+          this.wheelContactPairs[index].size > 0 ||
+          this.physicsClock - this.wheelLastContact[index] <= GAME.wheelContactGraceMs
+        );
+      }
+
+      chassisRegionActive(region) {
+        return this.chassisContactRegions[region].size > 0 ||
+          this.physicsClock - this.chassisRegionLastContact[region] <= GAME.chassisContactGraceMs;
+      }
+
+      updateContactState(delta, wheelGrounded) {
+        const chassis = this.vehicle.chassis;
+        const roofTouching = this.chassisRegionActive('roof');
+        const rearBumperTouching = this.chassisRegionActive('rearBumper');
+        const frontBumperTouching = this.chassisRegionActive('frontBumper');
+        const undersideTouching = this.chassisRegionActive('underside');
+        const stableRoofMotion = Math.abs(chassis.angularVelocity) < 0.10;
+        if (roofTouching && stableRoofMotion) this.roofContactStableTime += delta;
+        else this.roofContactStableTime = 0;
+
+        const angle = Math.abs(normalizedAngle(chassis.angle));
+        const angleDegrees = Phaser.Math.RadToDeg(angle);
+        const upsideDown = angleDegrees > GAME.flipAngleDegrees;
+        const nearVertical = angleDegrees >= 65 && angleDegrees <= 115;
+        const wheelsAirborne = !wheelGrounded[0] && !wheelGrounded[1];
+        const anyChassisTouch = roofTouching || rearBumperTouching || frontBumperTouching || undersideTouching;
+        const roofTrapped = upsideDown && roofTouching &&
+          this.roofContactStableTime >= GAME.roofContactDebounceMs;
+        const bumperPivoting = nearVertical && !roofTrapped &&
+          (rearBumperTouching || frontBumperTouching);
+        this.contactState = {
+          roofTouching, rearBumperTouching, frontBumperTouching, undersideTouching,
+          wheelsAirborne,
+          fullyAirborne: wheelsAirborne && !anyChassisTouch,
+          nearVertical,
+          bumperPivoting,
+          roofTrapped,
+          upsideDown
+        };
+        return this.contactState;
+      }
+
+      applySuspension(deltaSeconds) {
+        const MatterBody = Phaser.Physics.Matter.Matter.Body;
+        const { spec, chassis, suspension } = this.vehicle;
+        const cos = Math.cos(chassis.angle);
+        const sin = Math.sin(chassis.angle);
+        const right = { x: cos, y: sin };
+        const down = { x: -sin, y: cos };
+        const minTravel = spec.suspensionRestLength - spec.suspensionMaxCompression;
+        const maxTravel = spec.suspensionRestLength + spec.suspensionMaxExtension;
+        for (const mount of suspension) {
+          const offset = {
+            x: right.x * mount.axleX + down.x * spec.axleY,
+            y: right.y * mount.axleX + down.y * spec.axleY
+          };
+          const anchor = { x: chassis.position.x + offset.x, y: chassis.position.y + offset.y };
+          const relative = { x: mount.wheel.position.x - anchor.x, y: mount.wheel.position.y - anchor.y };
+          const lateral = relative.x * right.x + relative.y * right.y;
+          const travel = relative.x * down.x + relative.y * down.y;
+          const anchorVelocity = {
+            x: chassis.velocity.x - chassis.angularVelocity * offset.y,
+            y: chassis.velocity.y + chassis.angularVelocity * offset.x
+          };
+          const velocity = {
+            x: mount.wheel.velocity.x - anchorVelocity.x,
+            y: mount.wheel.velocity.y - anchorVelocity.y
+          };
+          const lateralVelocity = velocity.x * right.x + velocity.y * right.y;
+          const travelVelocity = velocity.x * down.x + velocity.y * down.y;
+          const damping = travelVelocity < 0
+            ? spec.suspensionCompressionDamping
+            : spec.suspensionReboundDamping;
+          const mass = mount.wheel.mass;
+          let axial = -(travel - spec.suspensionRestLength) * spec.suspensionStiffness * 0.00165 * mass;
+          axial -= travelVelocity * damping * 0.0065 * mass;
+          if (travel < minTravel) axial += (minTravel - travel) * spec.suspensionBumpStiffness * 0.0032 * mass;
+          if (travel > maxTravel) axial -= (travel - maxTravel) * spec.suspensionBumpStiffness * 0.0032 * mass;
+          axial = clamp(axial, -spec.maxSuspensionForce, spec.maxSuspensionForce);
+          const guide = clamp(
+            -lateral * spec.suspensionGuideStiffness * 0.0030 * mass -
+            lateralVelocity * spec.suspensionGuideDamping * 0.0090 * mass,
+            -spec.maxSuspensionGuideForce,
+            spec.maxSuspensionGuideForce
+          );
+          const force = { x: down.x * axial + right.x * guide, y: down.y * axial + right.y * guide };
+          MatterBody.applyForce(mount.wheel, mount.wheel.position, force);
+          MatterBody.applyForce(chassis, anchor, { x: -force.x, y: -force.y });
+
+          // Soft springs handle ordinary motion; this progressive stop only catches
+          // extreme solver excursions after hard landings.
+          const bounded = clamp(travel, minTravel, maxTravel);
+          if (Math.abs(lateral) > 0.01 || bounded !== travel) {
+            const guideCorrection = Math.abs(lateral) > 1.5 ? 1 : 1 - Math.exp(-50 * deltaSeconds);
+            const stopCorrection = Math.abs(bounded - travel) > 4 ? 1 : 1 - Math.exp(-40 * deltaSeconds);
+            MatterBody.setPosition(mount.wheel, {
+              x: mount.wheel.position.x - right.x * lateral * guideCorrection + down.x * (bounded - travel) * stopCorrection,
+              y: mount.wheel.position.y - right.y * lateral * guideCorrection + down.y * (bounded - travel) * stopCorrection
+            });
+          }
+          mount.travel = bounded;
+          mount.compression = spec.suspensionRestLength - bounded;
+        }
+      }
+
+      terrainTangentAt(x) {
+        const sample = 8;
+        const slope = (this.terrainY(x + sample) - this.terrainY(x - sample)) / (sample * 2);
+        const length = Math.hypot(1, slope);
+        return { x: 1 / length, y: slope / length };
+      }
+
+      applyTraction(index, grounded, deltaSeconds) {
+        const MatterBody = Phaser.Physics.Matter.Matter.Body;
+        const { wheels, suspension, spec } = this.vehicle;
+        const wheel = wheels[index];
+        if (!grounded[index]) {
+          this.wheelGripRecovery[index] = 0;
+          this.wheelSlip[index] = 0;
+          return;
+        }
+        if (!this.wheelWasGrounded[index]) this.wheelGripRecovery[index] = 0.15;
+        this.wheelGripRecovery[index] = Math.min(
+          1,
+          this.wheelGripRecovery[index] + deltaSeconds * 1000 / spec.landingGripRecoveryMs
+        );
+        const tangent = this.terrainTangentAt(wheel.position.x);
+        const centerSpeed = wheel.velocity.x * tangent.x + wheel.velocity.y * tangent.y;
+        const surfaceSpeed = wheel.angularVelocity * spec.wheelRadius;
+        const slip = surfaceSpeed - centerSpeed;
+        this.wheelSlip[index] = slip;
+        const load = clamp(
+          spec.minimumLoadedGrip + suspension[index].compression / spec.suspensionMaxCompression * 0.48,
+          spec.minimumLoadedGrip,
+          1
+        );
+        const effectiveSlip = Math.sign(slip) * Math.max(0, Math.abs(slip) - spec.slipThreshold);
+        const traction = clamp(
+          effectiveSlip * spec.tireGrip * load * this.wheelGripRecovery[index],
+          -spec.maxTractionForce * load,
+          spec.maxTractionForce * load
+        );
+        const normal = { x: tangent.y, y: -tangent.x };
+        const contactPoint = {
+          x: wheel.position.x - normal.x * spec.wheelRadius,
+          y: wheel.position.y - normal.y * spec.wheelRadius
+        };
+        MatterBody.applyForce(wheel, contactPoint, { x: tangent.x * traction, y: tangent.y * traction });
+      }
+
+      applyCrestLift(grounded) {
+        const { chassis, spec } = this.vehicle;
+        if ((!grounded[0] && !grounded[1]) || chassis.velocity.x < spec.crestLiftMinSpeed) return;
+        const sample = 48;
+        const x = chassis.position.x;
+        const curvature = this.terrainY(x + sample) - 2 * this.terrainY(x) + this.terrainY(x - sample);
+        if (curvature <= spec.crestLiftMinCurvature) return;
+        const tangent = this.terrainTangentAt(x);
+        const lift = Math.min(
+          spec.maxCrestLiftForce,
+          (curvature - spec.crestLiftMinCurvature) *
+            chassis.velocity.x * chassis.velocity.x * spec.crestLiftStrength
+        );
+        // A modest vertical-only rebound assist models suspension unloading at a
+        // rounded crest; it never adds forward speed or traction.
+        const bodies = this.vehicle.bodies;
+        const totalMass = bodies.reduce((sum, body) => sum + body.mass, 0);
+        for (const body of bodies) {
+          const share = body.mass / totalMass;
+          Phaser.Physics.Matter.Matter.Body.applyForce(body, body.position, {
+            x: tangent.y * lift * share,
+            y: -tangent.x * lift * share
+          });
+        }
+      }
+
+      applyAirControl(input, strength, deltaSeconds) {
+        const MatterBody = Phaser.Physics.Matter.Matter.Body;
+        const { spec, chassis } = this.vehicle;
+        const gas = input.right && !input.left;
+        const brake = input.left && !input.right;
+        const direction = gas ? 1 : brake ? -1 : 0;
+        if (direction) {
+          MatterBody.setAngularVelocity(chassis, clamp(
+            chassis.angularVelocity + direction * spec.airControlTorque * strength * deltaSeconds,
+            -spec.maxAirAngularSpeed * strength,
+            spec.maxAirAngularSpeed * strength
+          ));
+        } else {
+          MatterBody.setAngularVelocity(
+            chassis,
+            chassis.angularVelocity * Math.exp(-spec.airAngularDamping * deltaSeconds)
+          );
+        }
+      }
+
+      drive(input, grounded, deltaSeconds, contactState) {
+        const { spec, chassis, wheels } = this.vehicle;
+        const gas = input.right && !input.left;
+        const brake = input.left && !input.right;
+        const hasGroundedWheel = grounded[0] || grounded[1];
+        if (gas || brake) this.hasDriven = true;
+        this.appliedWheelTorque[0] = 0;
+        this.appliedWheelTorque[1] = 0;
+
+        if (hasGroundedWheel) {
+          const driven = spec.driveMode === 'AWD' ? [0, 1] : [0];
+          const splits = [spec.rearTorqueSplit, spec.frontTorqueSplit];
+          const averageSpeed = driven.reduce((sum, index) => sum + Math.abs(wheels[index].angularVelocity), 0) / driven.length;
+          let totalTorque = 0;
+          if (gas) {
+            const ratio = clamp(averageSpeed / spec.maxWheelSpeed, 0, 1);
+            totalTorque = spec.maxEngineTorque * ((1 - ratio) * spec.lowSpeedTorqueMultiplier + ratio * 0.06);
+          } else if (brake) {
+            const movingForward = chassis.velocity.x > spec.reverseEngageSpeed ||
+              driven.some((index) => wheels[index].angularVelocity > 0.10);
+            if (movingForward) totalTorque = -spec.brakeTorque;
+            else if (averageSpeed < spec.maxReverseWheelSpeed) {
+              totalTorque = -spec.maxEngineTorque * spec.reverseTorqueMultiplier *
+                (1 - averageSpeed / spec.maxReverseWheelSpeed);
+            }
+          }
+          for (const index of driven) {
+            if (!grounded[index]) continue;
+            const torque = totalTorque * splits[index];
+            wheels[index].torque += torque;
+            this.appliedWheelTorque[index] = torque;
+          }
+          wheels.forEach((wheel, index) => {
+            if (grounded[index] && Math.abs(wheel.angularVelocity) > 0.002) {
+              wheel.torque -= Math.sign(wheel.angularVelocity) * spec.rollingResistance;
+            }
+            this.applyTraction(index, grounded, deltaSeconds);
+          });
+          this.applyCrestLift(grounded);
+        } else {
+          this.wheelSlip[0] = 0;
+          this.wheelSlip[1] = 0;
+          this.wheelGripRecovery[0] = 0;
+          this.wheelGripRecovery[1] = 0;
+        }
+
+        const airControlScale = contactState.fullyAirborne
+          ? 1
+          : contactState.bumperPivoting ? spec.bumperPivotControlScale : 0;
+        if (airControlScale > 0) this.applyAirControl(input, airControlScale, deltaSeconds);
+        this.wheelWasGrounded = grounded.slice();
+      }
+
+      updateAirState(delta, grounded) {
+        const angle = this.vehicle.chassis.angle;
+        if (!grounded) {
+          if (this.wasGrounded) {
+            this.airTime = 0;
+            this.airRotation = 0;
+            this.lastAirAngle = angle;
+          } else {
+            this.airRotation += normalizedAngle(angle - this.lastAirAngle);
+            this.lastAirAngle = angle;
+          }
+          this.airTime += delta;
+        } else if (!this.wasGrounded) {
+          if (this.airTime > 260) {
+            const flips = Math.floor((Math.abs(this.airRotation) + 0.25) / (Math.PI * 2));
+            if (flips > 0) this.awardFlips(flips, this.airRotation > 0 ? 'FRONT FLIP' : 'BACKFLIP');
+          }
+          // Never carry partial rotation from a short hop into a later jump.
+          this.airTime = 0;
+          this.airRotation = 0;
+        }
+        this.wasGrounded = grounded;
+      }
+
+      awardFlips(count, label) {
+        const points = count * 500;
+        this.flipCount += count;
+        this.bonusPoints += points;
+        const multiplier = count > 1 ? ` x${count}` : '';
+        const popup = this.add.text(
+          this.vehicle.chassis.position.x,
+          this.vehicle.chassis.position.y - 76,
+          `${label}${multiplier}  +${points}`,
+          {
+            fontFamily: 'Arial, sans-serif', fontSize: '19px', fontStyle: '900', color: '#fff4cf',
+            stroke: '#0b1023', strokeThickness: 6
+          }
+        ).setOrigin(0.5).setDepth(160);
+        this.tweens.add({
+          targets: popup, y: popup.y - 60, alpha: 0, duration: 1150, ease: 'Cubic.easeOut',
+          onComplete: () => popup.destroy()
+        });
+        this.flashHud(GAME.colors.fuel);
+      }
+
+      updateStationaryPrompt(delta, grounded) {
+        const chassis = this.vehicle.chassis;
+        const nearlyStill = Math.abs(chassis.velocity.x) < 0.28 && Math.abs(chassis.velocity.y) < 0.35;
+        if (this.hasDriven && grounded && nearlyStill) {
+          this.stationaryTime += delta;
+          if (this.stationaryTime >= 5000) this.showGiveUpPrompt(true);
+        } else {
+          this.stationaryTime = 0;
+          this.showGiveUpPrompt(false);
+        }
+      }
+
+      syncVisuals() {
+        const { chassis, wheels, visuals } = this.vehicle;
+        visuals.chassis.setPosition(chassis.position.x, chassis.position.y).setRotation(chassis.angle);
+        for (let i = 0; i < wheels.length; i++) {
+          visuals.wheels[i].setPosition(wheels[i].position.x, wheels[i].position.y).setRotation(wheels[i].angle);
+        }
+      }
+
+      updateFlipRecovery(delta, contactState) {
+        if (!contactState.roofTrapped) {
+          this.flipRecoveryTime = 0;
+          this.flipWarning.setVisible(false);
+          return false;
+        }
+
+        this.flipRecoveryTime += delta;
+        const remaining = Math.max(0, GAME.flipRecoveryDelayMs - this.flipRecoveryTime);
+        this.flipWarning.setText(`RECOVER!  ${(remaining / 1000).toFixed(1)}`).setVisible(true);
+        return this.flipRecoveryTime >= GAME.flipRecoveryDelayMs;
+      }
+
+      checkFailStates(delta, contactState) {
+        if (this.fuel <= 0) return this.endGame('OUT OF FUEL');
+        if (this.updateFlipRecovery(delta, contactState)) return this.endGame('CAR FLIPPED');
+
+        if (this.vehicle.chassis.position.y > this.initialHeight + 1000) this.endGame('OFF COURSE');
+      }
+
+      endGame(reason) {
+        if (this.gameOver) return;
+        this.gameOver = true;
+        this.flipWarning?.setVisible(false);
+        this.matter.world.pause();
+        const finalDistance = Math.max(0, Math.floor(this.distance));
+        const finalScore = finalDistance + this.bonusPoints;
+        if (finalDistance > this.bestDistance) {
+          this.bestDistance = finalDistance;
+          this.snapBridge.saveBest(finalDistance);
+        }
+        this.snapBridge.submitScore(finalDistance);
+
+        const w = this.scale.width;
+        const h = this.scale.height;
+        const shade = this.add.rectangle(0, 0, w, h, 0x080b18, 0.82)
+          .setOrigin(0).setScrollFactor(0).setDepth(200);
+        const card = this.add.rectangle(w * 0.5, h * 0.5, Math.min(w - 38, 410), 336, GAME.colors.cream, 1)
+          .setScrollFactor(0).setDepth(201).setStrokeStyle(7, GAME.colors.ink);
+        const title = this.add.text(w * 0.5, h * 0.5 - 108, reason, {
+          fontFamily: 'Arial, sans-serif', fontSize: '29px', fontStyle: '900', color: '#0b1023', align: 'center'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(202);
+        const label = this.add.text(w * 0.5, h * 0.5 - 55, 'DISTANCE TRAVELED', {
+          fontFamily: 'Arial, sans-serif', fontSize: '13px', fontStyle: '900', color: '#536078'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(202);
+        const score = this.add.text(w * 0.5, h * 0.5 - 13, `${finalDistance} m`, {
+          fontFamily: 'Arial, sans-serif', fontSize: '44px', fontStyle: '900', color: '#ff7557'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(202);
+        const bonus = this.add.text(w * 0.5, h * 0.5 + 31, `FLIPS  ${this.flipCount}     BONUS  +${this.bonusPoints}`, {
+          fontFamily: 'Arial, sans-serif', fontSize: '14px', fontStyle: '900', color: '#536078'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(202);
+        const best = this.add.text(w * 0.5, h * 0.5 + 57, `SCORE  ${finalScore}     BEST  ${Math.max(finalDistance, this.bestDistance)} m`, {
+          fontFamily: 'Arial, sans-serif', fontSize: '14px', fontStyle: '900', color: '#536078'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(202);
+        const button = this.add.rectangle(w * 0.5, h * 0.5 + 111, 230, 58, GAME.colors.cyan)
+          .setScrollFactor(0).setDepth(202).setStrokeStyle(5, GAME.colors.ink);
+        const retry = this.add.text(w * 0.5, h * 0.5 + 111, 'TAP TO RESTART', {
+          fontFamily: 'Arial, sans-serif', fontSize: '18px', fontStyle: '900', color: '#0b1023'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(203);
+
+        this.input.once('pointerdown', () => this.scene.restart());
+        this.keys?.SPACE.once('down', () => this.scene.restart());
+      }
+
+      onResize() {
+        this.drawBackdrop();
+        this.layoutHud();
+        this.layoutGiveUpPrompt();
+      }
+
+      updateCamera(deltaSeconds) {
+        const chassis = this.vehicle.chassis;
+        const deadZone = 5;
+        const error = chassis.position.x - this.filteredCameraX;
+        if (Math.abs(error) > deadZone) {
+          const target = chassis.position.x - Math.sign(error) * deadZone;
+          this.filteredCameraX += (target - this.filteredCameraX) * (1 - Math.exp(-7.5 * deltaSeconds));
+        }
+        const lookAhead = clamp(chassis.velocity.x * 18, -45, 145);
+        const desired = Math.max(
+          this.reverseBarrierX - this.scale.width * 0.12,
+          this.filteredCameraX + lookAhead - this.scale.width * 0.31
+        );
+        this.cameras.main.scrollX += (desired - this.cameras.main.scrollX) * (1 - Math.exp(-9.5 * deltaSeconds));
+      }
+
+      update(_time, rawDelta) {
+        if (this.gameOver) return;
+        const delta = Math.min(rawDelta, 50);
+        const deltaSeconds = delta / 1000;
+        this.physicsClock += delta;
+        const input = this.getInput();
+        const wheelGrounded = this.wheelGroundStates();
+        const grounded = wheelGrounded[0] || wheelGrounded[1];
+        const contactState = this.updateContactState(delta, wheelGrounded);
+        this.applySuspension(deltaSeconds);
+        this.drive(input, wheelGrounded, deltaSeconds, contactState);
+        this.syncVisuals();
+        this.updateAirState(delta, contactState.fullyAirborne);
+        this.updateStationaryPrompt(delta, grounded);
+        this.updatePhysicsDebug(delta, wheelGrounded);
+
+        const carX = this.vehicle.chassis.position.x;
+        this.maxX = Math.max(this.maxX, carX);
+        this.distance = (this.maxX - this.startX) / GAME.pixelsPerMeter;
+        this.fuel = Math.max(0, this.fuel - this.vehicle.spec.fuelBurnPerSecond * (delta / 1000));
+        this.distanceText.setText(`${Math.floor(this.distance)} m`);
+        this.scoreText.setText(`SCORE  ${Math.floor(this.distance) + this.bonusPoints}`);
+        this.drawHud();
+        this.layoutControls(input.left, input.right);
+
+        this.updateCamera(deltaSeconds);
+        this.createTerrainAround(carX);
+        this.spawnFuelAhead(carX);
+        this.pruneTerrain(carX);
+        this.pruneFuel(carX);
+        this.checkFailStates(delta, contactState);
+      }
+    }
+
+    const initialHeight = Math.max(640, window.innerHeight);
+    DriveScene.prototype.initialHeight = initialHeight;
+
+    const snapBridge = new SnapBridge();
+    snapBridge.init();
+
+    const game = new Phaser.Game({
+      type: Phaser.AUTO,
+      parent: 'game',
+      width: window.innerWidth,
+      height: window.innerHeight,
+      backgroundColor: GAME.colors.sky,
+      transparent: false,
+      antialias: true,
+      roundPixels: false,
+      render: { powerPreference: 'high-performance', antialiasGL: true },
+      scale: { mode: Phaser.Scale.RESIZE, autoCenter: Phaser.Scale.CENTER_BOTH },
+      physics: {
+        default: 'matter',
+        matter: {
+          gravity: { x: 0, y: 0.76 },
+          enableSleeping: false,
+          positionIterations: 7,
+          velocityIterations: 5,
+          constraintIterations: 4,
+          debug: false
+        }
+      },
+      scene: [DriveScene]
+    });
+    window.__SUMMIT_GAME__ = game;
+
+    window.addEventListener('contextmenu', (event) => event.preventDefault());
+  })();
+  </script>
+</body>
+</html>
