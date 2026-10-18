@@ -1,0 +1,338 @@
+{
+  "otherAudio": [
+    {
+      "sha256": "E4C6FCE467E24EADB58C5CA012DBB05B318FBE7431C31F25B29ECAE66AB922C6",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\golden_hot_rod\\acceleration.ogg"
+    },
+    {
+      "sha256": "443859105B962B63822E8DA89FA80E69B4913B31DE7CDB95756C413D6AF9F6EA",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\golden_hot_rod\\acceleration.wav"
+    },
+    {
+      "sha256": "44E6F09FE8FDB763466072B73BB7B7C12441516613A6BDE9F00CB5B00521E2A6",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\golden_hot_rod\\high_speed_loop.ogg"
+    },
+    {
+      "sha256": "6473EEF82F9F4CB67D95609F7EA130DADF741899FB39181CEA703DAB6F46AD53",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\golden_hot_rod\\high_speed_loop.wav"
+    },
+    {
+      "sha256": "E80392A0AEAB02CD4BD3A0620B8234B4009AC3A103CB5600F84BF424A97E64ED",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\golden_hot_rod\\idle_loop.ogg"
+    },
+    {
+      "sha256": "6C6EB79416E65A582E4CA18ACB9330E9BCA56D4B52201E6E8AFCDB99C31867F1",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\golden_hot_rod\\idle_loop.wav"
+    },
+    {
+      "sha256": "2DB0A294BEEE2ACF9A2D5EE3D4B5C3494999423CC5E15C24EBA9466CFDD46D50",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\golden_hot_rod\\low_mid_loop.ogg"
+    },
+    {
+      "sha256": "3B1FFE4C89C5BE7629F0168B95C2D423E1B3970FBD50E612F285967874BD0CDA",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\golden_hot_rod\\low_mid_loop.wav"
+    },
+    {
+      "sha256": "0DADB3838D0C7F10DDAEAFE253388D0200499B4AAEC827F9AF4AF4C9B54FB272",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\golden_hot_rod\\throttle_release.ogg"
+    },
+    {
+      "sha256": "E6037A6C7BCB68B1BA8FC8B43A729DE18BA1721577F4ADC656D7D98A39AF89AE",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\golden_hot_rod\\throttle_release.wav"
+    },
+    {
+      "sha256": "94650C3D7B095DE92C31373960ACDEE29733D93DEDBCCA9926FC05B38CE87ABC",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\gtr_racer\\acceleration.ogg"
+    },
+    {
+      "sha256": "9B7E53C9EE26CD87FECD354432208EC29F41D473A95DDCB5C8247A8C341ECBFD",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\gtr_racer\\acceleration.wav"
+    },
+    {
+      "sha256": "C16DCFBF54F28621BBC20BE9B7CF0FB51252BEA91B4206734B2674A67E0ED8C8",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\gtr_racer\\blow_off.ogg"
+    },
+    {
+      "sha256": "927FE15C4C6A18ABD15CF2DD6F6A64A52565DC813B44A2F7EF2E0E5C5839F214",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\gtr_racer\\blow_off.wav"
+    },
+    {
+      "sha256": "E5A2730ECDD71E592F460ABEB25A265760A092578E6C1AD9BC2932CFA9F8B522",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\gtr_racer\\high_speed_loop.ogg"
+    },
+    {
+      "sha256": "414F3D4ECEE490C9A0BAE99514607D6281CB59758EA08031AE29AB60C6B31A26",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\gtr_racer\\high_speed_loop.wav"
+    },
+    {
+      "sha256": "A1406165658049029F48803C28494686A956147A063B45FEC74E47A9135FDF7D",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\gtr_racer\\idle_loop.ogg"
+    },
+    {
+      "sha256": "02FFABC91D8934109CC5D03F39EA196EBA9EFC23CFE0A08EA626618ADE7AD7CD",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\gtr_racer\\idle_loop.wav"
+    },
+    {
+      "sha256": "BD38B646233B79513F944C3761CD1D12CBDA7FA298685F9C2D99BEF8F3C88680",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\gtr_racer\\low_mid_loop.ogg"
+    },
+    {
+      "sha256": "912ACD7BAF9B1E7C0DC143AF8B97091107951972F3B99DEDEB0E01781DD6C923",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\gtr_racer\\low_mid_loop.wav"
+    },
+    {
+      "sha256": "9F2E9F7CBD6070FEB664690E17A05A41557E7C81D89B8F803422525EE2C6255B",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\gtr_racer\\throttle_release.ogg"
+    },
+    {
+      "sha256": "C088C35A813C83A1CA56329B1480292A7246D0E19AA4F029F686E988158D3C45",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\gtr_racer\\throttle_release.wav"
+    },
+    {
+      "sha256": "F9347A8F0C0D0ADE23FF6CDEB00C3127A42060B067F6015A820440D76F0832C3",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\gtr_racer\\turbo_spool.ogg"
+    },
+    {
+      "sha256": "1FD2D58C5654F1E82DAFCFE510CCCA4A1A4C4FED84857880D9A44BB4FE204A9C",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\gtr_racer\\turbo_spool.wav"
+    },
+    {
+      "sha256": "C71C51313A4E26D8C2596E8A046C0CA7D40AA5B691AB62508D15535DDD85AC8C",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\pink_racer\\acceleration.ogg"
+    },
+    {
+      "sha256": "BA06E668F2A23FC02872B14CC5AE04A91EA32407E50C870FC9F7F33F2C56D052",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\pink_racer\\acceleration.wav"
+    },
+    {
+      "sha256": "1576C350800FA990C099C9DA273A58D33FC8198E204D7C996804E477422AF934",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\pink_racer\\high_speed_loop.ogg"
+    },
+    {
+      "sha256": "04914CFF974896CAEFC2D792CE8D0C8D020D781E53C4E911AE37387795A13FD9",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\pink_racer\\high_speed_loop.wav"
+    },
+    {
+      "sha256": "E3B5258780741EF87FE6BF88080B880F06595B23925A904EED3C0869767940FB",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\pink_racer\\idle_loop.ogg"
+    },
+    {
+      "sha256": "CE11F1805D045CF1926173958B81180030C36D78E274A84A9EA58E33C9FCEAC4",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\pink_racer\\idle_loop.wav"
+    },
+    {
+      "sha256": "21F3B3E4B65828ED7358C954CC3F6CA76F74BA8EA8EAB3A88F51A06E59316923",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\pink_racer\\low_mid_loop.ogg"
+    },
+    {
+      "sha256": "EA5FE6827A00C15BB2662411D974364A68AD41E04D8F9486717C34EC40787A37",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\pink_racer\\low_mid_loop.wav"
+    },
+    {
+      "sha256": "A172F7CF49794D22A4611D7EF8B247B69DEC644032778CBC1B395EEE3A7C7E3F",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\pink_racer\\throttle_release.ogg"
+    },
+    {
+      "sha256": "373DAB97558964CB6B29A69E7C6CE57E3441E90DC126584CFAB85E80ED13E061",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\pink_racer\\throttle_release.wav"
+    },
+    {
+      "sha256": "25D5E916505BB31F9B26336D305F47360BFAD26964F02805CEDBE9A567A4655D",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\shared\\energy_pickup.ogg"
+    },
+    {
+      "sha256": "1DBB569F054F8E533586D5C74461907A97CECD038FA362C45B6B6B83FD8B41E4",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\shared\\energy_pickup.wav"
+    },
+    {
+      "sha256": "CCC2C2E6A6800DFD1550B821992699C680D8D7B3B6A4B431269E0262A50D50D1",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\shared\\flip_reward.ogg"
+    },
+    {
+      "sha256": "8446D607E4BFBBAC403F9B9AFB7982060960B1647A0EA8B4FB32ACACF29E6015",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\shared\\flip_reward.wav"
+    },
+    {
+      "sha256": "D15BB1FAB3B45A1838A5B5C0E252AEABE6127D09CB60F361616288F4876A604C",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\shared\\fuel_pickup.ogg"
+    },
+    {
+      "sha256": "68B53266D8BA9944F9AB13B5CDCBC230DC56F1505BE19AD2CB1375D81985B396",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\shared\\fuel_pickup.wav"
+    },
+    {
+      "sha256": "50546E35BB80A650A84D1B9655625E83C354AD2F4FA65163ED17D668B5D7FD00",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\shared\\game_over.ogg"
+    },
+    {
+      "sha256": "6CBDFC1439A75CB5F3643FD603C9B65FD4C3315EA757DC3794AB37F1D43B1862",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\shared\\game_over.wav"
+    },
+    {
+      "sha256": "3F4F20B171326A1366BC47AA492E2059F74B953B9C9E567C86FBC1815F4314BB",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\shared\\hard_landing.ogg"
+    },
+    {
+      "sha256": "AD53963F04EDB92079D23FB3A9EBB405DD092278F14F77C0AC476EFD679DE8C4",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\shared\\hard_landing.wav"
+    },
+    {
+      "sha256": "0C447E9BB7C1387308FBB3E1AFF8A179035943BDFFBFD7B71330DB62F48DBB23",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\shared\\soft_landing.ogg"
+    },
+    {
+      "sha256": "8D8C52C1A806C404F258D0382CD410635FCDF2AE2CDE8AF3D6D4AE2EE77AF5E4",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\shared\\soft_landing.wav"
+    },
+    {
+      "sha256": "E475B30BC68EC722343A30AE12F97E4C11D33112BEA18A50DC61B7C3ACAD61EB",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\shared\\tire_skid.ogg"
+    },
+    {
+      "sha256": "AE3EC29B1929DCAE8844289C0C52645ABDAF053E9C034D8BD3C252B765D4852F",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\shared\\tire_skid.wav"
+    },
+    {
+      "sha256": "0FB0C3BE103A2DE6CBD0A37B74D16E70DD3DFC7583EBBAEBC6BC8D05EDAB95C0",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\tesla_roadster\\acceleration.ogg"
+    },
+    {
+      "sha256": "3A562718FCD83D1BBA1DE401C6BAA980EA8D964EB9D258B325EA7533948BB33D",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\tesla_roadster\\acceleration.wav"
+    },
+    {
+      "sha256": "F4627DE8857D8B63B82C8D66743D58AF0BCFF0D90D5B414D6A58F950F078DAF3",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\tesla_roadster\\blue_thruster_loop.ogg"
+    },
+    {
+      "sha256": "BA1FF60ABF692E2B606195623CF8213816F8C4E6E280C800E9690201A341EF76",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\tesla_roadster\\blue_thruster_loop.wav"
+    },
+    {
+      "sha256": "FE9581331F5357C9AC565662E81970914F8D7D55AA7017114F89061F1D22AF11",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\tesla_roadster\\high_speed_loop.ogg"
+    },
+    {
+      "sha256": "DD788116B5C339EADCEF747E30E824C43FEE053B219045E98076B8AFE6F8B442",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\tesla_roadster\\high_speed_loop.wav"
+    },
+    {
+      "sha256": "D9C24C8C0E6C064A072903040E58E377A0D1DC58B92B8F75E9460FBD4A53E4C2",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\tesla_roadster\\idle_loop.ogg"
+    },
+    {
+      "sha256": "122C24A2EEA550BE6BFE1950DAE80A35E3ACDB85CE2BE4A7EFD06F04587569D3",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\tesla_roadster\\idle_loop.wav"
+    },
+    {
+      "sha256": "D31E22A14870E6EF36EDD073413A5BF567878F200D625548E0058675CDFDDB79",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\tesla_roadster\\low_mid_loop.ogg"
+    },
+    {
+      "sha256": "3DCB18512AE92B6EEC0F89545B170D646F71FCC427B12A994AF3CCAED9F4A614",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\tesla_roadster\\low_mid_loop.wav"
+    },
+    {
+      "sha256": "301A88415A0103A3E48CAA537EABFAFB3EBC7535138D42BFAB9D661122BC3D4D",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\tesla_roadster\\regen_deceleration.ogg"
+    },
+    {
+      "sha256": "13139E610B0772DD7545E547A27A57845DEEA442B5C8B3F11AAF307D6B091315",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\audio\\tesla_roadster\\regen_deceleration.wav"
+    }
+  ],
+  "source": [
+    {
+      "sha256": "210F2AC08323755DDB2C1ACDC14B067094E80D554629306279618868A03F03EE",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\assets.js"
+    },
+    {
+      "sha256": "9CFD668DDAEB40348D48D3DE5BF0BF8085B848A80CBA077EC4EF48D9CE4A2872",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\audio-data.js"
+    },
+    {
+      "sha256": "A12487FC9BB44D90F1A488908D91682F29B7FF703C4AFC47B5D8CC7FC6D27F49",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\browser-check.cjs"
+    },
+    {
+      "sha256": "C47F454B95F3E2A7910B89C75231A2CD3A1CAACD3EE3E936F7212C005F9D8277",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\browser-verification.json"
+    },
+    {
+      "sha256": "DE6FF71D276685F416D37DE4D8218DCC6B952E030424EB408190FE0F6B5F0395",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\build_preview.py"
+    },
+    {
+      "sha256": "BEA4C8E3651B6206A741C9C9773D4CFAD7AF282DDE4413DF0E9B42ED922FAFB8",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\manifest.csv"
+    },
+    {
+      "sha256": "18EA8E3AADD1C7A467215DC44E7A3E4D520B7EB1CEC1FFC54A8DB11CF9F72F31",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\manifest.json"
+    },
+    {
+      "sha256": "C8CBEFA828BDA4CCE27FC5C4E7D85E2C0A7C1AC992F2735D95047B4509312625",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\README.md"
+    },
+    {
+      "sha256": "4070123662EE47B4EADCDFEF9CE69D15ABA72C407EB4B14252A6D73A396E885A",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\soundboard-preview.png"
+    },
+    {
+      "sha256": "19E9370D588547E26DED425E467DA091F9E24EE9D17F63A8BD1800663FC8CB45",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\soundboard.html"
+    },
+    {
+      "sha256": "C4081EB68E367464C1F1EEDD98DBD639E24E629BC053234E08375D15D9DD1433",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\verification.json"
+    },
+    {
+      "sha256": "0D88EEE3EAD0BDA0A9FA4E6264CEF3BB8E4575E051638F8ECC942B89D10E0881",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\audio\\driving_demo.ogg"
+    },
+    {
+      "sha256": "1F0B9A365DF594FE44F148C3C28FCDD65486AC2E71AD96D48B8199BAF85033B2",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\audio\\driving_demo.wav"
+    },
+    {
+      "sha256": "02428704656607EE656990386C2374A1024A458AEA30573D94265D011664D8C5",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\audio\\idle_loop.ogg"
+    },
+    {
+      "sha256": "54ADCBB79BFF13AAD8BB5D10181E485D9A4C298794B81F043B35BFB128156F10",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\audio\\idle_loop.wav"
+    },
+    {
+      "sha256": "6A70D86CD99417EAD6745EC28FF4C24F2CD3C3F7E97F37B8A233590CD8C8B7D1",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\audio\\loaded_climb_loop.ogg"
+    },
+    {
+      "sha256": "163EA98EFD7F2BA098CC48F208E44F33713CD648F276824E132A7F896E605129",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\audio\\loaded_climb_loop.wav"
+    },
+    {
+      "sha256": "CA51F02493C87213362AEA9B7A27806611E92259E1DBF8B1D233FACA681CFF67",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\audio\\throttle_acceleration.ogg"
+    },
+    {
+      "sha256": "E22D340796F0638C8707CC724B5899B82E66302314C3BC51F66ABFC31D99C5B7",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\audio\\throttle_acceleration.wav"
+    },
+    {
+      "sha256": "64FDA66DCE2CF645460361029F20D45DE505D63D336E773C3AF5CFDE0FCB22C1",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\audio\\throttle_release.ogg"
+    },
+    {
+      "sha256": "8BFB3D299CDA4ADF6D49609264A505DDB901C703ABD8861277277FB3E2635F57",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\audio\\throttle_release.wav"
+    },
+    {
+      "sha256": "86D2FCCF8E9A785350A503DCB91D8A5CCC3D354337437E56F71BF2C49DF58AD3",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\audio\\torque_drive_loop.ogg"
+    },
+    {
+      "sha256": "90AD0AEB6C23D7079115C07422F3BF3489844061249A7FDBE49223DFF26AF263",
+      "path": "C:\\GitHub\\snapchat-web-lens\\vehicle-audio-preview\\trail-scout-reference\\audio\\torque_drive_loop.wav"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+filename,vehicle,purpose,duration,loop,recommended_usage
+audio/idle_loop.wav,Trail Scout Jeep,idle loop,3.0,True,Stationary idle. Fade in over 60–100 ms and reduce gain while driving.
+audio/idle_loop.ogg,Trail Scout Jeep,idle loop,3.0,True,Stationary idle. Fade in over 60–100 ms and reduce gain while driving.
+audio/torque_drive_loop.wav,Trail Scout Jeep,torque drive loop,3.0,True,Main low/mid-speed or uphill torque layer. Crossfade with idle/high by RPM over 120–200 ms.
+audio/torque_drive_loop.ogg,Trail Scout Jeep,torque drive loop,3.0,True,Main low/mid-speed or uphill torque layer. Crossfade with idle/high by RPM over 120–200 ms.
+audio/loaded_climb_loop.wav,Trail Scout Jeep,loaded climb loop,3.0,True,"Higher RPM under load. Blend in for climbing and fast driving, with only modest pitch shift."
+audio/loaded_climb_loop.ogg,Trail Scout Jeep,loaded climb loop,3.0,True,"Higher RPM under load. Blend in for climbing and fast driving, with only modest pitch shift."
+audio/throttle_acceleration.wav,Trail Scout Jeep,throttle acceleration,1.7,False,Play once on a strong throttle application. For continuous driving prefer the RPM loops.
+audio/throttle_acceleration.ogg,Trail Scout Jeep,throttle acceleration,1.7,False,Play once on a strong throttle application. For continuous driving prefer the RPM loops.
+audio/throttle_release.wav,Trail Scout Jeep,throttle release,0.95,False,Short descending engine-braking tail on throttle release; crossfade back into idle.
+audio/throttle_release.ogg,Trail Scout Jeep,throttle release,0.95,False,Short descending engine-braking tail on throttle release; crossfade back into idle.
+audio/driving_demo.wav,Trail Scout Jeep,driving demo,12.0,False,"Audition only: 12-second sequence from idle to torque drive, loaded climb, release and idle. Use the separate loops in a future game integration."
+audio/driving_demo.ogg,Trail Scout Jeep,driving demo,12.0,False,"Audition only: 12-second sequence from idle to torque drive, loaded climb, release and idle. Use the separate loops in a future game integration."

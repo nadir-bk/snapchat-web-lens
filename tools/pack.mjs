@@ -5,11 +5,27 @@ import { deflateRawSync } from 'node:zlib';
 
 const files = [
   'index.html',
+  'preview.html',
   'phaser.min.js',
   'snap-api.js',
+  'vehicle-audio.js',
+  'assets/roadster-body.png',
   'assets/summit-gt-body.png',
+  'assets/trail-scout-body.png',
+  'assets/pink-racer-body.png',
+  'assets/golden-hotrod-body.png',
   'assets/summit-gt-wheel.png'
 ];
+// Include the local profile manifest and both supplied codecs (WAV is the
+// mobile-browser fallback). Never package the other vehicle preview sounds.
+const audioRoot = 'assets/audio/trail-scout/reference-v2';
+const audioManifestPath = `${audioRoot}/manifest.json`;
+const audioManifest = JSON.parse(await readFile(audioManifestPath, 'utf8'));
+files.push(audioManifestPath);
+for (const name of new Set(audioManifest.assets.flatMap(asset => [asset.ogg, asset.wav]).filter(Boolean))) {
+  if (!/^audio\/[a-z0-9_-]+\.(ogg|wav)$/.test(name)) throw new Error(`Invalid local audio path: ${name}`);
+  files.push(`${audioRoot}/${name}`);
+}
 const outputName = 'summit-sprint-web-lens.zip';
 
 function crc32(buffer) {

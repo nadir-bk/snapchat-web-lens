@@ -1,0 +1,61 @@
+filename,vehicle,purpose,duration,loop,recommended_usage
+audio/gtr_racer/idle_loop.wav,GTR Racer,idle loop,3.0,True,Stationary or near zero throttle; fade in over 80 ms.
+audio/gtr_racer/idle_loop.ogg,GTR Racer,idle loop,3.0,True,Stationary or near zero throttle; fade in over 80 ms.
+audio/gtr_racer/low_mid_loop.wav,GTR Racer,low mid loop,3.0,True,Blend with idle/high using RPM and load; 100–200 ms equal-power crossfade.
+audio/gtr_racer/low_mid_loop.ogg,GTR Racer,low mid loop,3.0,True,Blend with idle/high using RPM and load; 100–200 ms equal-power crossfade.
+audio/gtr_racer/high_speed_loop.wav,GTR Racer,high speed loop,3.0,True,"Sustained high RPM; blend by RPM, with modest pitch variation."
+audio/gtr_racer/high_speed_loop.ogg,GTR Racer,high speed loop,3.0,True,"Sustained high RPM; blend by RPM, with modest pitch variation."
+audio/gtr_racer/acceleration.wav,GTR Racer,acceleration,1.65,False,One-shot acceleration audition; use sparingly over the RPM loop blend.
+audio/gtr_racer/acceleration.ogg,GTR Racer,acceleration,1.65,False,One-shot acceleration audition; use sparingly over the RPM loop blend.
+audio/gtr_racer/throttle_release.wav,GTR Racer,throttle release,0.72,False,Trigger once on a meaningful throttle lift; duck main engine about 3 dB.
+audio/gtr_racer/throttle_release.ogg,GTR Racer,throttle release,0.72,False,Trigger once on a meaningful throttle lift; duck main engine about 3 dB.
+audio/pink_racer/idle_loop.wav,Pink Racer,idle loop,3.0,True,Stationary or near zero throttle; fade in over 80 ms.
+audio/pink_racer/idle_loop.ogg,Pink Racer,idle loop,3.0,True,Stationary or near zero throttle; fade in over 80 ms.
+audio/pink_racer/low_mid_loop.wav,Pink Racer,low mid loop,3.0,True,Blend with idle/high using RPM and load; 100–200 ms equal-power crossfade.
+audio/pink_racer/low_mid_loop.ogg,Pink Racer,low mid loop,3.0,True,Blend with idle/high using RPM and load; 100–200 ms equal-power crossfade.
+audio/pink_racer/high_speed_loop.wav,Pink Racer,high speed loop,3.0,True,"Sustained high RPM; blend by RPM, with modest pitch variation."
+audio/pink_racer/high_speed_loop.ogg,Pink Racer,high speed loop,3.0,True,"Sustained high RPM; blend by RPM, with modest pitch variation."
+audio/pink_racer/acceleration.wav,Pink Racer,acceleration,1.65,False,One-shot acceleration audition; use sparingly over the RPM loop blend.
+audio/pink_racer/acceleration.ogg,Pink Racer,acceleration,1.65,False,One-shot acceleration audition; use sparingly over the RPM loop blend.
+audio/pink_racer/throttle_release.wav,Pink Racer,throttle release,0.72,False,Trigger once on a meaningful throttle lift; duck main engine about 3 dB.
+audio/pink_racer/throttle_release.ogg,Pink Racer,throttle release,0.72,False,Trigger once on a meaningful throttle lift; duck main engine about 3 dB.
+audio/golden_hot_rod/idle_loop.wav,Golden Hot Rod,idle loop,3.0,True,Stationary or near zero throttle; fade in over 80 ms.
+audio/golden_hot_rod/idle_loop.ogg,Golden Hot Rod,idle loop,3.0,True,Stationary or near zero throttle; fade in over 80 ms.
+audio/golden_hot_rod/low_mid_loop.wav,Golden Hot Rod,low mid loop,3.0,True,Blend with idle/high using RPM and load; 100–200 ms equal-power crossfade.
+audio/golden_hot_rod/low_mid_loop.ogg,Golden Hot Rod,low mid loop,3.0,True,Blend with idle/high using RPM and load; 100–200 ms equal-power crossfade.
+audio/golden_hot_rod/high_speed_loop.wav,Golden Hot Rod,high speed loop,3.0,True,"Sustained high RPM; blend by RPM, with modest pitch variation."
+audio/golden_hot_rod/high_speed_loop.ogg,Golden Hot Rod,high speed loop,3.0,True,"Sustained high RPM; blend by RPM, with modest pitch variation."
+audio/golden_hot_rod/acceleration.wav,Golden Hot Rod,acceleration,1.65,False,One-shot acceleration audition; use sparingly over the RPM loop blend.
+audio/golden_hot_rod/acceleration.ogg,Golden Hot Rod,acceleration,1.65,False,One-shot acceleration audition; use sparingly over the RPM loop blend.
+audio/golden_hot_rod/throttle_release.wav,Golden Hot Rod,throttle release,0.72,False,Trigger once on a meaningful throttle lift; duck main engine about 3 dB.
+audio/golden_hot_rod/throttle_release.ogg,Golden Hot Rod,throttle release,0.72,False,Trigger once on a meaningful throttle lift; duck main engine about 3 dB.
+audio/tesla_roadster/idle_loop.wav,Tesla Roadster,idle loop,3.0,True,Blend smoothly by speed; idle should sit 6–9 dB below moving motor.
+audio/tesla_roadster/idle_loop.ogg,Tesla Roadster,idle loop,3.0,True,Blend smoothly by speed; idle should sit 6–9 dB below moving motor.
+audio/tesla_roadster/low_mid_loop.wav,Tesla Roadster,low mid loop,3.0,True,Blend smoothly by speed; idle should sit 6–9 dB below moving motor.
+audio/tesla_roadster/low_mid_loop.ogg,Tesla Roadster,low mid loop,3.0,True,Blend smoothly by speed; idle should sit 6–9 dB below moving motor.
+audio/tesla_roadster/high_speed_loop.wav,Tesla Roadster,high speed loop,3.0,True,Blend smoothly by speed; idle should sit 6–9 dB below moving motor.
+audio/tesla_roadster/high_speed_loop.ogg,Tesla Roadster,high speed loop,3.0,True,Blend smoothly by speed; idle should sit 6–9 dB below moving motor.
+audio/tesla_roadster/acceleration.wav,Tesla Roadster,acceleration,1.55,False,Trigger on strong electric acceleration; blend under the moving loop.
+audio/tesla_roadster/acceleration.ogg,Tesla Roadster,acceleration,1.55,False,Trigger on strong electric acceleration; blend under the moving loop.
+audio/tesla_roadster/regen_deceleration.wav,Tesla Roadster,regen deceleration,0.95,False,Trigger on lift or regenerative braking; fade motor loop down during coast.
+audio/tesla_roadster/regen_deceleration.ogg,Tesla Roadster,regen deceleration,0.95,False,Trigger on lift or regenerative braking; fade motor loop down during coast.
+audio/tesla_roadster/blue_thruster_loop.wav,Tesla Roadster,blue thruster loop,3.0,True,Only while blue thruster is active; fade in/out in 80 ms and mix below motor.
+audio/tesla_roadster/blue_thruster_loop.ogg,Tesla Roadster,blue thruster loop,3.0,True,Only while blue thruster is active; fade in/out in 80 ms and mix below motor.
+audio/gtr_racer/turbo_spool.wav,GTR Racer,turbo spool,1.05,False,Overlay quietly as boost pressure rises; avoid retriggering every frame.
+audio/gtr_racer/turbo_spool.ogg,GTR Racer,turbo spool,1.05,False,Overlay quietly as boost pressure rises; avoid retriggering every frame.
+audio/gtr_racer/blow_off.wav,GTR Racer,blow off,0.3,False,Optional short boost-release accent; do not double with embedded release accent.
+audio/gtr_racer/blow_off.ogg,GTR Racer,blow off,0.3,False,Optional short boost-release accent; do not double with embedded release accent.
+audio/shared/tire_skid.wav,Shared,tire skid,0.62,False,Trigger on traction loss; vary pitch slightly; rate-limit to avoid stacked squeals.
+audio/shared/tire_skid.ogg,Shared,tire skid,0.62,False,Trigger on traction loss; vary pitch slightly; rate-limit to avoid stacked squeals.
+audio/shared/soft_landing.wav,Shared,soft landing,0.22,False,"Low-impact wheel contact, scaled by impact speed."
+audio/shared/soft_landing.ogg,Shared,soft landing,0.22,False,"Low-impact wheel contact, scaled by impact speed."
+audio/shared/hard_landing.wav,Shared,hard landing,0.42,False,Large impact only; replace soft landing and limit overlapping impacts.
+audio/shared/hard_landing.ogg,Shared,hard landing,0.42,False,Large impact only; replace soft landing and limit overlapping impacts.
+audio/shared/fuel_pickup.wav,Shared,fuel pickup,0.25,False,Once per fuel collectible; keep separate from energy pickup.
+audio/shared/fuel_pickup.ogg,Shared,fuel pickup,0.25,False,Once per fuel collectible; keep separate from energy pickup.
+audio/shared/energy_pickup.wav,Shared,energy pickup,0.32,False,Once per energy collectible.
+audio/shared/energy_pickup.ogg,Shared,energy pickup,0.32,False,Once per energy collectible.
+audio/shared/flip_reward.wav,Shared,flip reward,0.43,False,Once per awarded flip; slightly duck engine for clarity.
+audio/shared/flip_reward.ogg,Shared,flip reward,0.43,False,Once per awarded flip; slightly duck engine for clarity.
+audio/shared/game_over.wav,Shared,game over,0.8,False,Once on Game Over; fade vehicle loops out over 150–250 ms.
+audio/shared/game_over.ogg,Shared,game over,0.8,False,Once on Game Over; fade vehicle loops out over 150–250 ms.
