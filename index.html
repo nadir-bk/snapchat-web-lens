@@ -46,6 +46,7 @@
   <!-- Keep dependencies local: Web Lenses cannot load CDN scripts at runtime. -->
   <script src="./phaser.min.js"></script>
   <script src="./snap-api.js"></script>
+  <script src="./vehicle-audio.js?v=reference-v2-no-release"></script>
   <script>
   (() => {
     'use strict';
@@ -74,6 +75,7 @@
       fuelSpacingInitial: 900,
       fuelSpacingGrowth: 180,
       fuelEmptyStopDelayMs: 1500,
+      fuelEmptyTimeoutMs: 6000,
       fuelEmptyRest: {
         speedMps: 1, resumeSpeedMps: 1.1,
         contactGapMs: 100
@@ -947,8 +949,12 @@
         this.menuReady = GarageSelection.hasLocal || !snapBridge.api;
         this.menuRoot = this.add.container(0, 0).setScrollFactor(0);
         this.scale.on('resize', this.renderMenu, this);
-        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off('resize', this.renderMenu, this));
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+          this.scale.off('resize', this.renderMenu, this);
+          VehicleAudio.stopPreview();
+        });
         this.renderMenu();
+        if (this.view === 'garage') VehicleAudio.preview(GarageSelection.id);
         selectionReady.then(() => {
           if (!this.sys.isActive() || this.startingRun) return;
           this.menuReady = true;
@@ -996,6 +1002,7 @@
 
       startRun() {
         if (this.startingRun || !this.menuReady || Landscape.blocked) return;
+        VehicleAudio.unlock(GarageSelection.id);
         this.startingRun = true;
         GarageSelection.select(GarageSelection.id);
         this.input.enabled = false;
@@ -1019,7 +1026,7 @@
         g.lineStyle(2, 0x60e6ef, .24).lineBetween(0, h*.7, w, h*.7);
         if (this.view === 'garage') {
           const wide = true;
-          this.menuButton('back', inset.left + 66, inset.top + 30, 92, 44, '‹ BACK', () => { this.view = 'welcome'; this.garagePage = null; this.renderMenu(); });
+          this.menuButton('back', inset.left + 66, inset.top + 30, 92, 44, '‹ BACK', () => { VehicleAudio.stopPreview(); this.view = 'welcome'; this.garagePage = null; this.renderMenu(); });
           const headerY = inset.top + 30;
           this.menuText(centerX-30, headerY, 'GARAGE', contentHeight < 360 ? 23 : contentHeight < 420 ? 26 : 32);
           this.menuText(centerX-30, headerY + (contentHeight < 360 ? 22 : 30), 'CHOOSE YOUR NEXT RUN', 11, '#98adc7');
@@ -1033,7 +1040,7 @@
             const cardHeight = Math.min(280, Math.max(96, cardAreaHeight));
             const x = inset.left + contentWidth * (pageIds.length === 1 ? .5 : index ? .75 : .25);
             const y = inset.top + (contentHeight < 360 ? 64 : 82) + cardAreaHeight * .5;
-            const card = this.menuButton(id, x, y, cardWidth, cardHeight, '', () => { GarageSelection.select(id); this.renderMenu(); });
+            const card = this.menuButton(id, x, y, cardWidth, cardHeight, '', () => { GarageSelection.select(id); VehicleAudio.preview(id); this.renderMenu(); });
             card.setFillStyle(selected ? 0x233c4c : 0x17253d).setStrokeStyle(selected ? 3 : 1, selected ? 0x60e6ef : 0x435570);
             this.menuText(x, y-cardHeight*.35, VEHICLES[id].displayName, contentHeight < 380 ? 16 : 18);
             this.carPreview(id, x, y, Math.min((cardWidth-40)/190, cardHeight*.46/70, 1.65));
@@ -1064,7 +1071,7 @@
           this.menuText(leftX, atY(.59) + 35*previewScale + 43, VEHICLES[GarageSelection.id].canFly ? 'GAS / BRAKE: THRUSTERS IN AIR' : 'GAS TO DRIVE · BRAKE TO REVERSE', 10, '#98adc7');
           const buttonHeight = clamp(contentHeight*.14, 48, 64), buttonWidth = Math.min(contentWidth*.34,320);
           this.menuButton('play', rightX, atY(.40), buttonWidth, buttonHeight, this.menuReady ? 'PLAY' : 'LOADING…', () => this.startRun(), true);
-          this.menuButton('garage', rightX, atY(.62), buttonWidth, buttonHeight, 'GARAGE', () => { this.view = 'garage'; this.renderMenu(); });
+          this.menuButton('garage', rightX, atY(.62), buttonWidth, buttonHeight, 'GARAGE', () => { this.view = 'garage'; this.renderMenu(); VehicleAudio.preview(GarageSelection.id); });
           if (h > 500) this.menuText(w*.5, h-inset.bottom-25, 'CHASE THE HORIZON. MAKE EVERY LANDING COUNT.', 9, '#8499b3');
         }
       }
@@ -1082,6 +1089,7 @@
       create(data = {}) {
         this.vehicleId = Object.hasOwn(VEHICLES, data.vehicleId) ? data.vehicleId : GarageSelection.id;
         this.vehicleConfig = cloneVehicleConfig(VEHICLES[this.vehicleId]);
+        this.vehicleAudio = VehicleAudio.start(this.vehicleId);
         this.matter.world.resume();
         Object.assign(this.matter.world.engine.gravity, this.vehicleConfig.gravity);
         SharpRendering.install(this.game);
@@ -1112,6 +1120,8 @@
         this.fuelEmptyStopTime = 0;
         this.fuelEmptyResting = false;
         this.fuelEmptyContactGap = 0;
+        this.fuelEmptyTimeoutActive = false;
+        this.fuelEmptyElapsedMs = 0;
         this.thrusterBlend = 0;
         this.thrusterForce = 0;
         this.thrusterBlends = [0, 0]; // Front (gas), rear (brake).
@@ -1255,6 +1265,12 @@
       }
 
       onShutdown() {
+        this.vehicleAudio?.stop();
+        this.vehicleAudio = null;
+        this.destroyPauseMenu();
+        this.fuelEmptyTimeoutActive = false;
+        this.fuelEmptyElapsedMs = 0;
+        this.resetFuelEmptyStop();
         this.unsubscribeHighScore?.();
         this.add.displayList = this.originalDisplayList;
         if (WheelJoint.activeJoints?.some(joint => this.vehicle?.wheelJoints.includes(joint))) {
@@ -1528,6 +1544,8 @@
         const fuel = this.fuels.get(body.id);
         if (!fuel) return;
         this.fuel = this.vehicle.spec.fuelCapacity;
+        this.resetFuelEmptyTimeout();
+        this.resetFuelEmptyStop();
         this.matter.world.remove(fuel.body);
         this.tweens.add({
           targets: fuel.visual,
@@ -1718,7 +1736,11 @@
           fontFamily: 'Arial, sans-serif', fontSize: '18px', fontStyle: '900', color: '#ffffff',
           stroke: '#0b1023', strokeThickness: 5
         }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(164).setVisible(false);
-        this.uiLayer.add([this.hud,this.hudText,this.distanceText,this.scoreText,this.highScoreText,this.fuelLabel,this.flipWarning,this.airtimeText]);
+        this.emptyFuelText = this.add.text(0, 0, '', {
+          fontFamily: 'Arial, sans-serif', fontSize: '14px', fontStyle: '900', color: '#ffdf75',
+          stroke: '#0b1023', strokeThickness: 4
+        }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(166).setVisible(false);
+        this.uiLayer.add([this.hud,this.hudText,this.distanceText,this.scoreText,this.highScoreText,this.fuelLabel,this.flipWarning,this.airtimeText,this.emptyFuelText]);
         this.layoutHud();
       }
 
@@ -1733,6 +1755,7 @@
         this.fuelLabel.setPosition(left,top+27);
         this.flipWarning.setPosition(this.scale.width*.5,top+58).setFontSize(19);
         this.airtimeText.setPosition(this.scale.width*.5,top+31).setFontSize(16);
+        this.emptyFuelText.setPosition(this.scale.width*.5,top+89);
         this.pauseButton?.setPosition(this.scale.width-this.insets.right-34,top+20);
         this.drawHud();
       }
@@ -1815,15 +1838,18 @@
         const label=this.add.text(0,0,'Ⅱ',{fontFamily:'Arial, sans-serif',fontSize:'24px',color:'#fff4cf',fontStyle:'900'}).setOrigin(.5);
         this.pauseButton=this.add.container(0,0,[hit,label]).setScrollFactor(0).setDepth(175);
         this.uiLayer.add(this.pauseButton);
-        hit.on('pointerdown',(_p,_x,_y,event)=>{event.stopPropagation();if(!this.gameOver)this.setUserPaused(true);});
+        hit.on('pointerdown',(_p,_x,_y,event)=>{event.stopPropagation();if(!this.gameOver)this.setUserPaused(!this.userPaused);});
         this.layoutHud();
       }
 
       setUserPaused(paused) {
+        if(this.gameOver || this.userPaused===paused)return;
         this.userPaused=paused;
         this.controlsBlockedUntilRelease=true;
+        this.pauseButton.setDepth(paused?350:175);
+        this.layoutControls(false,false);
         this.refreshPauseState();
-        this.renderPauseMenu();
+        this.renderPauseMenu(paused);
       }
 
       setOrientationBlocked(blocked) {
@@ -1834,24 +1860,50 @@
       }
 
       refreshPauseState() {
+        this.vehicleAudio?.setPaused(this.gameOver || this.userPaused || this.orientationBlocked);
         if(this.gameOver||this.userPaused||this.orientationBlocked)this.matter.world.pause();
         else this.matter.world.resume();
       }
 
-      renderPauseMenu() {
+      destroyPauseMenu() {
+        if(this.pauseRoot?.panel)this.tweens.killTweensOf(this.pauseRoot.panel);
         this.pauseRoot?.destroy();this.pauseRoot=null;
+      }
+
+      renderPauseMenu(animate = false) {
+        this.destroyPauseMenu();
         if(!this.userPaused||this.gameOver)return;
-        const w=this.scale.width,h=this.scale.height,i=safeInsets(),cw=w-i.left-i.right,ch=h-i.top-i.bottom;
-        const x=i.left+cw/2,y=i.top+ch/2,panelW=Math.min(640,cw-24),panelH=Math.min(260,ch-24);
+        const w=this.scale.width,h=this.scale.height,i=safeInsets(),cw=w-i.left-i.right;
+        const panelW=Math.min(clamp(cw*.32,240,300),cw-24);
+        const top=this.pauseButton.y+30,available=h-i.bottom-12-top;
+        const rowH=Math.min(50,(available-12)/4),panelH=rowH*4+12;
+        const left=w-i.right-12-panelW;
         const root=this.pauseRoot=this.add.container(0,0).setScrollFactor(0).setDepth(300);this.uiLayer.add(root);
-        root.add(this.add.rectangle(w/2,h/2,w,h,0x080b18,.86));
-        root.add(this.add.rectangle(x,y,panelW,panelH,0x17253d).setStrokeStyle(3,0x60e6ef));
-        root.add(this.add.text(x,y-panelH*.30,'PAUSED',{fontFamily:'Arial, sans-serif',fontSize:'30px',fontStyle:'900',color:'#fff4cf'}).setOrigin(.5));
-        const bw=(panelW-64)/3;
-        this.overlayButton(root,'resume',x-panelW*.31,y+12,bw,'RESUME',()=>this.setUserPaused(false),true);
-        this.overlayButton(root,'restart',x,y+12,bw,'RESTART',()=>this.scene.restart({vehicleId:this.vehicleId}));
-        this.overlayButton(root,'garage',x+panelW*.31,y+12,bw,'GARAGE',()=>this.scene.start('welcome',{view:'garage'}));
-        root.add(this.add.text(x,y+panelH*.34,'PHYSICS AND FUEL ARE PAUSED',{fontFamily:'Arial, sans-serif',fontSize:'11px',color:'#98adc7'}).setOrigin(.5));
+        const dim=this.add.rectangle(w/2,h/2,w,h,0x080b18,.18).setInteractive();root.add(dim);
+        const outsidePointers=new Set();
+        dim.on('pointerdown',(pointer,_x,_y,event)=>{event.stopPropagation();outsidePointers.add(pointer.id);});
+        dim.on('pointerup',(pointer,_x,_y,event)=>{event.stopPropagation();if(outsidePointers.delete(pointer.id))this.setUserPaused(false);});
+        dim.on('pointerupoutside',pointer=>outsidePointers.delete(pointer.id));
+        const panel=root.panel=this.add.container(animate?w-i.right:left,top);root.add(panel);
+        const background=this.add.rectangle(panelW/2,panelH/2,panelW,panelH,0x17253d,.97)
+          .setStrokeStyle(1,0x586780).setInteractive();panel.add(background);
+        for(const eventName of ['pointerdown','pointerup'])background.on(eventName,(_p,_x,_y,event)=>event.stopPropagation());
+        root.buttons={};
+        const rows=[['resume','RESUME',()=>this.setUserPaused(false)],
+          ['restart','RESTART',()=>this.scene.restart({vehicleId:this.vehicleId})],
+          ['garage','GARAGE',()=>this.scene.start('welcome',{view:'garage'})],
+          ['home','HOME',()=>this.scene.start('welcome',{view:'welcome'})]];
+        rows.forEach(([id,label,action],index)=>{
+          const y=6+rowH*(index+.5);
+          const hit=this.add.rectangle(panelW/2,y,panelW-12,rowH,0x243650,index===0?.75:.25)
+            .setInteractive({useHandCursor:true});
+          const text=this.add.text(20,y,label,{fontFamily:'Arial, sans-serif',fontSize:'15px',fontStyle:'900',color:index===0?'#60e6ef':'#fff4cf'}).setOrigin(0,.5);
+          panel.add([hit,text]);root.buttons[id]=hit;
+          hit.on('pointerdown',(_p,_x,_y,event)=>event.stopPropagation());
+          hit.on('pointerup',(_p,_x,_y,event)=>{event.stopPropagation();action();});
+          if(index<3)panel.add(this.add.rectangle(panelW/2,6+rowH*(index+1),panelW-32,1,0x586780,.4));
+        });
+        if(animate)this.tweens.add({targets:panel,x:left,duration:170,ease:'Cubic.easeOut'});
       }
 
       frameVehicle() {
@@ -2693,7 +2745,9 @@
       }
 
       updateFlipRecovery(delta, contactState) {
-        if (!contactState.roofTrapped) {
+        // Grace may stabilize handling/animation, but only a current, classified
+        // roof collision can keep the failure timer running. Bumpers do not count.
+        if (!contactState.roofTrapped || this.chassisContactRegions.roof.size === 0) {
           this.flipRecoveryTime = 0;
           this.flipWarning.setVisible(false);
           return false;
@@ -2709,6 +2763,24 @@
         this.fuelEmptyStopTime = 0;
         this.fuelEmptyResting = false;
         this.fuelEmptyContactGap = 0;
+      }
+
+      resetFuelEmptyTimeout() {
+        this.fuelEmptyTimeoutActive=false;
+        this.fuelEmptyElapsedMs=0;
+        this.emptyFuelText?.setVisible(false);
+      }
+
+      updateFuelEmptyTimeout(delta) {
+        if(this.fuel>0){this.resetFuelEmptyTimeout();return false;}
+        if(!this.fuelEmptyTimeoutActive) {
+          // Start at the first observed zero, not at the preceding frame's
+          // beginning (the fuel may only have emptied at the end of that frame).
+          this.fuelEmptyTimeoutActive=true;
+          this.fuelEmptyElapsedMs=0;
+        } else if(Number.isFinite(delta))this.fuelEmptyElapsedMs+=Math.max(0,delta);
+        // Track exhaustion silently; do not display a countdown on the HUD.
+        return this.fuelEmptyElapsedMs+1e-7>=GAME.fuelEmptyTimeoutMs;
       }
 
       updateFuelEmptyStop(delta) {
@@ -2733,22 +2805,33 @@
         return this.fuelEmptyStopTime + 1e-7 >= GAME.fuelEmptyStopDelayMs;
       }
 
-      checkFailStates(delta, contactState) {
+      checkFailStates(delta, contactState, gameplayDelta = delta) {
+        if(this.gameOver||this.userPaused||this.orientationBlocked)return;
+        // Update all candidates before choosing a result. Resource exhaustion
+        // must never bypass roof recovery or off-course checks.
+        const offCourse=this.vehicle.chassis.position.y>this.initialHeight+1000;
+        const flipped=this.updateFlipRecovery(delta,contactState);
+        let exhausted=false;
         if (this.fuel <= 0) {
-          if (this.updateFuelEmptyStop(delta)) this.endGame(this.vehicle.spec.resourceTheme === 'energy' ? 'OUT OF ENERGY' : 'OUT OF FUEL');
-          return;
+          const expired=this.updateFuelEmptyTimeout(gameplayDelta);
+          const stopped=this.updateFuelEmptyStop(delta);
+          exhausted=expired||stopped;
+        } else {
+          this.resetFuelEmptyTimeout();
+          this.resetFuelEmptyStop();
         }
-        this.resetFuelEmptyStop();
-        if (this.updateFlipRecovery(delta, contactState)) return this.endGame('CAR FLIPPED');
-
-        if (this.vehicle.chassis.position.y > this.initialHeight + 1000) this.endGame('OFF COURSE');
+        const reason=offCourse?'OFF COURSE':flipped?'CAR FLIPPED':exhausted?
+          (this.vehicle.spec.resourceTheme==='energy'?'OUT OF ENERGY':'OUT OF FUEL'):null;
+        if(reason)this.endGame(reason);
       }
 
       endGame(reason) {
         if (this.gameOver) return;
         this.gameOver = true;
+        this.vehicleAudio?.stop();
         this.flipWarning?.setVisible(false);
         this.airtimeText?.setVisible(false);
+        this.emptyFuelText?.setVisible(false);
         this.distanceText.setVisible(false);
         this.scoreText.setVisible(false);
         this.highScoreText.setVisible(false);
@@ -2778,7 +2861,7 @@
         this.snapBridge.submitScore(finalDistance);
 
         this.pauseButton.setVisible(false);
-        this.pauseRoot?.destroy();this.pauseRoot=null;
+        this.destroyPauseMenu();
         this.resultData={reason,finalDistance,finalScore};
         this.renderGameOver();
 
@@ -2910,6 +2993,22 @@
         this.maxX = Math.max(this.maxX, carX);
         this.distance = (this.maxX - this.startX) / GAME.pixelsPerMeter;
         this.fuel = clamp(this.fuel - this.vehicle.spec.fuelBurnPerSecond * (delta / 1000), 0, this.vehicle.spec.fuelCapacity);
+        if (this.vehicleAudio) {
+          const { spec, wheels } = this.vehicle;
+          this.vehicleAudio.update({
+            fuel: this.fuel,
+            gas: input.right && !input.left,
+            reverse: input.left && !input.right && chassis.velocity.x <= spec.reverseEngageSpeed,
+            speed: Math.hypot(chassis.velocity.x, chassis.velocity.y),
+            downSpeed: Math.max(0, chassis.velocity.y),
+            wheelSpeed: wheels.reduce((sum, wheel) => sum + Math.abs(wheel.angularVelocity), 0) / wheels.length,
+            maxRoadSpeed: spec.maxRoadSpeed, maxWheelSpeed: spec.maxWheelSpeed,
+            load: this.appliedWheelTorque.reduce((sum, torque) => sum + Math.abs(torque), 0) /
+              (spec.maxEngineTorque * spec.lowSpeedTorqueMultiplier),
+            grounded: this.physicallyGrounded.some(Boolean),
+            slip: Math.max(...this.wheelSlip.map(Math.abs))
+          }, delta / 1000);
+        }
         if (this.vehicle.spec.canFly && this.fuel <= 0) this.clearThrusters();
         this.distanceText.setText(`${Math.floor(this.distance / GAME.distanceScoreDivisor)} m`);
         this.updateScoreHud();
@@ -2921,7 +3020,9 @@
         this.spawnFuelAhead(carX);
         this.pruneTerrain(carX);
         this.pruneFuel(carX);
-        this.checkFailStates(delta, contactState);
+        // The failsafe uses active gameplay frame time, not the fuel/physics UI
+        // step's 50ms clamp, so it still lasts six seconds at low frame rates.
+        this.checkFailStates(delta, contactState,rawDelta);
       }
     }
 
@@ -2966,6 +3067,8 @@
       scene: [WelcomeScene, DriveScene]
     });
     window.__SUMMIT_GAME__ = game;
+    game.events.on(Phaser.Core.Events.PAUSE, () => VehicleAudio.setGamePaused(true));
+    game.events.on(Phaser.Core.Events.RESUME, () => VehicleAudio.setGamePaused(false));
     Viewport.install(game);
 
     window.addEventListener('contextmenu', (event) => event.preventDefault());
