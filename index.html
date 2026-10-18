@@ -709,6 +709,186 @@
 
     const MatterBody = Phaser.Physics.Matter.Matter.Body;
 
+    // ---------------------------------------------------------------------
+    // EngineSoundModel — real-time WebAudio engine synthesis for the throttle.
+    //
+    // Why this exists: playing a recorded throttle clip with sound.play() has
+    // two unavoidable problems: (a) decode/start latency and (b) if the clip is
+    // already playing, repeated acceleration taps do nothing until it finishes.
+    // This model instead runs a continuous synthesized engine whose RPM pitch
+    // and load follow the physics state every frame, so:
+    //   - there is ZERO start delay while driving (the graph never stops;
+    //     only the gain ramps),
+    //   - repeated gas taps always respond instantly (RPM rises, level jumps,
+    //     and a fresh "blip" layer fires even mid-rev),
+    //   - pitch/speed tracks vehicle speed and wheelspin naturally.
+    //
+    // The audio graph is created lazily on the first user gesture (browser
+    // autoplay policy). If AudioContext is unavailable, it falls back to the
+    // preloaded 'throttle-loop' WAV asset via Phaser sound (best effort).
+    class EngineSoundModel {
+      constructor(scene) {
+        this.scene = scene;
+        this.enabled = true;
+        this.started = false;
+        this.failed = false;
+        this.rpm = 0;            // 0..1 normalized engine speed
+        this.load = 0;           // smoothed throttle load 0..1
+        this.level = 0;          // smoothed output level 0..1
+        this.lastBlipAt = -1e9;  // anti-machine-gun guard for blips
+        this._tryStartUnlock();
+      }
+
+      _tryStartUnlock() {
+        const kickoff = () => {
+          this.start();
+          window.removeEventListener('pointerdown', kickoff);
+          window.removeEventListener('keydown', kickoff);
+        };
+        window.addEventListener('pointerdown', kickoff, { passive: true });
+        window.addEventListener('keydown', kickoff);
+        this.kickoff = kickoff;
+      }
+
+      start() {
+        if (this.started || this.failed) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) throw new Error('no AudioContext');
+          const ctx = new AC();
+          this.ctx = ctx;
+          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+
+          // --- master chain: mix -> lowpass (muffles when idle) -> compressor -> out
+          const master = ctx.createGain(); master.gain.value = 0.0001;
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass'; lp.frequency.value = 400; lp.Q.value = 0.7;
+          const comp = ctx.createDynamicsCompressor();
+          comp.threshold.value = -18; comp.ratio.value = 6; comp.attack.value = 0.004;
+          master.connect(lp); lp.connect(comp); comp.connect(ctx.destination);
+          this.master = master; this.lp = lp;
+
+          // --- harmonic oscillator bank (engine tone, freq tracks RPM) ---
+          const harmonics = [1, 2, 3, 4.5];
+          const amps = [0.55, 0.30, 0.16, 0.08];
+          this.oscs = [];
+          const oscMix = ctx.createGain(); oscMix.gain.value = 1;
+          oscMix.connect(master);
+          for (let i = 0; i < harmonics.length; i++) {
+            const o = ctx.createOscillator();
+            o.type = i === 0 ? 'sawtooth' : 'triangle';
+            o.frequency.value = 40 * harmonics[i];
+            const g = ctx.createGain(); g.gain.value = amps[i] * 0.5;
+            o.connect(g); g.connect(oscMix); o.start();
+            this.oscs.push({ osc: o, mult: harmonics[i], base: 40 });
+          }
+          // slight detuned second fundamental for burble/roughness
+          const beat = ctx.createOscillator(); beat.type = 'sawtooth';
+          beat.frequency.value = 41.5;
+          const bg = ctx.createGain(); bg.gain.value = 0.10;
+          beat.connect(bg); bg.connect(oscMix); beat.start();
+          this.oscs.push({ osc: beat, mult: 1.04, base: 40 });
+
+          // --- exhaust noise loop (buffer source, playbackRate tracks RPM) ---
+          const n = Math.floor(ctx.sampleRate * 2);
+          const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+          const d = buf.getChannelData(0);
+          let acc = 0;
+          for (let i = 0; i < n; i++) {
+            acc += 0.12 * (Math.random() * 2 - 1 - acc); // brown-ish noise
+            d[i] = acc * 3.2;
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf; src.loop = true;
+          const ng = ctx.createGain(); ng.gain.value = 0.0;
+          const nf = ctx.createBiquadFilter();
+          nf.type = 'bandpass'; nf.frequency.value = 180; nf.Q.value = 0.9;
+          src.connect(nf); nf.connect(ng); ng.connect(master); src.start();
+          this.noiseSrc = src; this.noiseGain = ng; this.noiseFilter = nf;
+
+          this.started = true;
+        } catch (err) {
+          this.failed = true;
+          this._startWavFallback();
+        }
+      }
+
+      _startWavFallback() {
+        try {
+          const s = this.scene.sound.add('throttle-loop', { loop: true, volume: 0 });
+          s.play(); this.wavFallback = s;
+        } catch (_) { /* no audio available; game stays silent */ }
+      }
+
+      // One-shot intake/throttle blip: instant response for repeated gas taps.
+      blip(strength) {
+        if (!this.started || !this.enabled) return;
+        const ctx = this.ctx, t = ctx.currentTime;
+        const nowMs = performance.now();
+        if (nowMs - this.lastBlipAt < 90) return; // rate-limit, not suppress
+        this.lastBlipAt = nowMs;
+        const o = ctx.createOscillator();
+        o.type = 'square';
+        o.frequency.setValueAtTime(140 + 260 * strength, t);
+        o.frequency.exponentialRampToValueAtTime(70, t + 0.16);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.10 * strength + 0.02, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+        o.connect(g); g.connect(this.master);
+        o.start(t); o.stop(t + 0.2);
+      }
+
+      // Called once per rendered frame with live vehicle state.
+      update(dtMs, state) {
+        if (this.failed && this.wavFallback) {
+          const target = state.gasOn ? 0.35 : 0.08;
+          this.wavFallback.setVolume(target);
+          this.wavFallback.setRate(0.85 + 0.5 * state.speedNorm);
+          return;
+        }
+        if (!this.started) return;
+        if (!this.enabled || state.gameOver) { this._silence(); return; }
+        const dt = Math.min(dtMs, 50) / 1000;
+
+        // Target RPM: from grounded wheel speed, boosted by wheelspin so
+        // burning rubber revs the engine like HCR's soundtrack does.
+        const spinBoost = Math.max(0, state.wheelSpinNorm - state.speedNorm) * 0.55;
+        const targetRpm = Math.min(1, 0.06 + state.speedNorm + spinBoost + (state.gasOn ? 0.10 : 0));
+        // Fast attack (instant feel), slightly slower decay. No audible delay.
+        const rate = targetRpm > this.rpm ? 14 : 6;
+        this.rpm += (targetRpm - this.rpm) * (1 - Math.exp(-rate * dt));
+
+        const targetLoad = state.gasOn ? 1 : (state.brakeOn ? 0.55 : 0);
+        this.load += (targetLoad - this.load) * (1 - Math.exp(-10 * dt));
+
+        const targetLevel = state.grounded ? (0.30 + 0.45 * this.load) : (0.22 + 0.35 * this.load);
+        this.level += (targetLevel - this.level) * (1 - Math.exp(-12 * dt));
+
+        const t = this.ctx.currentTime;
+        const freq = 38 + this.rpm * 150; // ~38 Hz idle .. ~188 Hz redline
+        for (const h of this.oscs) {
+          h.osc.frequency.setTargetAtTime(h.base * h.mult + freq * (h.mult - 1) + freq, t, 0.02);
+        }
+        this.noiseSrc.playbackRate.setTargetAtTime(0.55 + this.rpm * 1.6, t, 0.03);
+        this.noiseGain.gain.setTargetAtTime(0.05 + 0.22 * this.load * (0.4 + this.rpm), t, 0.04);
+        this.noiseFilter.frequency.setTargetAtTime(140 + this.rpm * 900, t, 0.05);
+        this.lp.frequency.setTargetAtTime(500 + 3600 * Math.max(this.rpm, this.load), t, 0.04);
+        this.master.gain.setTargetAtTime(0.0001 + 0.5 * this.level, t, 0.03);
+      }
+
+      _silence() {
+        if (!this.started) return;
+        const t = this.ctx.currentTime;
+        this.master.gain.setTargetAtTime(0.0001, t, 0.05);
+        this.noiseGain.gain.setTargetAtTime(0, t, 0.05);
+      }
+
+      shutdown() {
+        window.removeEventListener('pointerdown', this.kickoff);
+        window.removeEventListener('keydown', this.kickoff);
+        try { this.ctx?.close(); } catch (_) {}
+        try { this.wavFallback?.destroy(); } catch (_) {}
     // Bundled Matter 0.20 has distance joints but no wheel/prismatic joint. Add that one
     // constraint type to its existing solver; ordinary Matter joints are untouched.
     // Corrections use constraintImpulse, so Matter updates vertices, bounds and
@@ -1083,6 +1263,14 @@
       }
 
       preload() {
+        this.load.image('summit-gt-body', './assets/summit-gt-body.png');
+        this.load.image('summit-gt-wheel', './assets/summit-gt-wheel.png');
+        // Seamless loopable engine tone (procedurally synthesized, ~172 KB).
+        // Used only as a fallback if the WebAudio engine model fails to start.
+        this.load.audio('throttle-loop', './assets/throttle-loop.wav');
+      }
+
+      create() {
         loadVehicleArtwork(this);
       }
 
@@ -1239,6 +1427,7 @@
         this.input.addPointer(2);
         this.keys = this.input.keyboard?.addKeys('A,D,LEFT,RIGHT,SPACE,B');
         this.keys?.B?.on('down', () => this.togglePhysicsDebug());
+        this.engineSound = new EngineSoundModel(this);
 
         this.matter.world.on('collisionstart', this.onCollisionStart, this);
         this.matter.world.on('collisionactive', this.onCollisionActive, this);
@@ -1265,6 +1454,7 @@
       }
 
       onShutdown() {
+        this.engineSound?.shutdown();
         this.vehicleAudio?.stop();
         this.vehicleAudio = null;
         this.destroyPauseMenu();
@@ -2957,6 +3147,46 @@
         const grounded = wheelGrounded[0] || wheelGrounded[1];
         const contactState = this.updateContactState(delta, this.physicallyGrounded);
         const chassis = this.vehicle.chassis;
+
+        // ---- Engine sound: per-frame (not per-substep) so it follows the
+        // display smoothly and reacts instantly to gas taps with no delay.
+        {
+          const ws = this.vehicle.wheelState;
+          const wheelsArr = this.vehicle.wheels;
+          const maxW = this.vehicle.spec.maxWheelSpeed || 1.25;
+          const spinNorm = Math.min(1, Math.max(
+            Math.abs(wheelsArr[0].angularVelocity),
+            Math.abs(wheelsArr[1].angularVelocity)
+          ) / maxW);
+          const speedNorm = Math.min(1, Math.hypot(chassis.velocity.x, chassis.velocity.y) /
+            (maxW * 14)); // rough px/frame -> normalized road speed
+          if (!this.prevGasOn && input.right && !input.left) {
+            this.engineSound?.blip(0.6 + 0.4 * spinNorm);
+          }
+          this.prevGasOn = input.right && !input.left;
+          this.engineSound?.update(rawDelta, {
+            gasOn: input.right && !input.left,
+            brakeOn: input.left && !input.right,
+            grounded: ws[0].physicalContact || ws[1].physicalContact,
+            speedNorm,
+            wheelSpinNorm: spinNorm,
+            gameOver: this.gameOver
+          });
+        }
+
+        this.forceAccumulator += delta;
+        // Clamp very large accumulated time so a stall cannot spiral into dozens
+        // of catch-up substeps (forces would spike instead of dropping frames).
+        if (this.forceAccumulator > 120) this.forceAccumulator = 120;
+        const substepSeconds = this.physicsSubstepMs / 1000;
+        let substeps = 0;
+        while (this.forceAccumulator >= this.physicsSubstepMs && substeps < 4) {
+          this.applySuspension(substepSeconds);
+          this.drive(input, wheelGrounded, substepSeconds, contactState);
+          this.forceAccumulator -= this.physicsSubstepMs;
+          substeps += 1;
+        }
+        this.lastSubsteps = substeps;
 
         // ---- Pop detector (section 13) ----
         // Records any sudden upward chassis-velocity change together with the
