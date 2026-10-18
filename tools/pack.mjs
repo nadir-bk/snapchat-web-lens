@@ -5,9 +5,14 @@ import { deflateRawSync } from 'node:zlib';
 
 const files = [
   'index.html',
+  'preview.html',
   'phaser.min.js',
   'snap-api.js',
+  'assets/roadster-body.png',
   'assets/summit-gt-body.png',
+  'assets/trail-scout-body.png',
+  'assets/pink-racer-body.png',
+  'assets/golden-hotrod-body.png',
   'assets/summit-gt-wheel.png'
 ];
 const outputName = 'summit-sprint-web-lens.zip';
