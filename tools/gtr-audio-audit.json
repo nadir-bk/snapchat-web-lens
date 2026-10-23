@@ -1,0 +1,46 @@
+{
+  "passed": true,
+  "zipBytes": 13834736,
+  "hashes": [
+    {
+      "file": "audio/gtr_idle_loop.ogg",
+      "sha256": "8ab0407dd85b0fa5aa557c0506cc9b07efd0a4f1688e7dfc24cefffd6250785e"
+    },
+    {
+      "file": "audio/gtr_idle_loop.wav",
+      "sha256": "d30322ff159fd1ef5b1ebf115a16c0856c20731168eb567b27350c2f257bce97"
+    },
+    {
+      "file": "audio/gtr_low_loop.ogg",
+      "sha256": "5f6dfe37405ccea6f0128454fa14c5c5cca3c68f388a793402e3722cf8c0c285"
+    },
+    {
+      "file": "audio/gtr_low_loop.wav",
+      "sha256": "1b950c17abefcbc9680dd8e011141f9d9a1e65e0a7b6edf1df53f9d9926f4d84"
+    },
+    {
+      "file": "audio/gtr_low_mid_loop.ogg",
+      "sha256": "df14ec0ffb05b3af039a3cb2172e56c5c9d957122d1f1e5c893ee18916c194e2"
+    },
+    {
+      "file": "audio/gtr_low_mid_loop.wav",
+      "sha256": "675e22068ddf42b706f83975dd8e15bddf4059e13bf1d02405803a5061c779c5"
+    },
+    {
+      "file": "audio/gtr_acceleration.ogg",
+      "sha256": "cbb314a3de02af48de2a173aa539b6e8a41aef0e5917649c80b219ccd50be425"
+    },
+    {
+      "file": "audio/gtr_acceleration.wav",
+      "sha256": "9122cf6851b469687d527767124154dda3df6a16ecbd20f3b792e8a3b31e5122"
+    },
+    {
+      "file": "audio/gtr_deceleration.ogg",
+      "sha256": "899213762cb3d0d5edb1b3456c0e24e05cf64c7009286513e6096e4a5281c783"
+    },
+    {
+      "file": "audio/gtr_deceleration.wav",
+      "sha256": "4e5e2b5be678a77a516f6bb7764fa87ee62144d18f7cbff1e960b6ffe64b9abe"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+filename,vehicle,purpose,duration,loop,recommended_usage
+audio/idle_loop.wav,Golden Hot Rod,idle loop,3.0,True,Rough stationary V8-style idle; fade in over 80 ms and reduce as the driving loop takes over.
+audio/idle_loop.ogg,Golden Hot Rod,idle loop,3.0,True,Rough stationary V8-style idle; fade in over 80 ms and reduce as the driving loop takes over.
+audio/low_mid_loop.wav,Golden Hot Rod,low mid loop,3.0,True,The only steady driving layer. Blend with idle and vary pitch modestly with RPM; no separate high-speed layer.
+audio/low_mid_loop.ogg,Golden Hot Rod,low mid loop,3.0,True,The only steady driving layer. Blend with idle and vary pitch modestly with RPM; no separate high-speed layer.
+audio/acceleration.wav,Golden Hot Rod,acceleration,1.8,False,"Strong rounded throttle rise. Trigger once on decisive acceleration, then settle into the driving loop."
+audio/acceleration.ogg,Golden Hot Rod,acceleration,1.8,False,"Strong rounded throttle rise. Trigger once on decisive acceleration, then settle into the driving loop."
+audio/brake.wav,Golden Hot Rod,brake,1.1,False,Short engine-braking deceleration; trigger on a meaningful brake input and blend into idle. No tire squeal.
+audio/brake.ogg,Golden Hot Rod,brake,1.1,False,Short engine-braking deceleration; trigger on a meaningful brake input and blend into idle. No tire squeal.
+audio/driving_demo.wav,Golden Hot Rod,driving demo,12.0,False,"Audition only: 12 seconds from rough idle to acceleration, low/mid cruise, a throttle push and braking back to idle."
+audio/driving_demo.ogg,Golden Hot Rod,driving demo,12.0,False,"Audition only: 12 seconds from rough idle to acceleration, low/mid cruise, a throttle push and braking back to idle."

@@ -32,7 +32,7 @@ while (zip.readUInt32LE(offset) === 0x04034b50) {
   entries.set(name, inflateRawSync(zip.subarray(start, start + size)));
   offset = start + size;
 }
-assert.deepEqual([...entries.keys()].filter(n => /\.(ogg|wav)$/.test(n)).sort(),
+assert.deepEqual([...entries.keys()].filter(n => n.startsWith(`${root}/`) && /\.(ogg|wav)$/.test(n)).sort(),
   expected.filter(n => /\.(ogg|wav)$/.test(n)).map(n => `${root}/${n}`).sort());
 const hashes = [];
 for (const name of expected) {

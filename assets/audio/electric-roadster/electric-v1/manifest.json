@@ -1,0 +1,75 @@
+{
+  "title": "Tesla · original electric preview",
+  "origin": "Original oscillator and shaped-excitation synthesis. No manufacturer recordings, reference samples, speech or music.",
+  "sample_rate": 48000,
+  "wav_format": "24-bit PCM mono",
+  "ogg_format": "Ogg Vorbis quality 0.8",
+  "assets": [
+    {
+      "id": "idle_ready_loop",
+      "vehicle": "Tesla · Electric Roadster",
+      "purpose": "idle ready loop",
+      "duration": 3,
+      "loop": true,
+      "wav": "audio/idle_ready_loop.wav",
+      "ogg": "audio/idle_ready_loop.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "character": "Original electric-roadster interpretation: smooth motor harmonics, clean acceleration rise and a soft regenerative fall.",
+      "recommended_usage": "Subtle powered-ready hum at rest. Mix 6–10 dB below the moving motor."
+    },
+    {
+      "id": "low_mid_motor_loop",
+      "vehicle": "Tesla · Electric Roadster",
+      "purpose": "low mid motor loop",
+      "duration": 3,
+      "loop": true,
+      "wav": "audio/low_mid_motor_loop.wav",
+      "ogg": "audio/low_mid_motor_loop.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "character": "Original electric-roadster interpretation: smooth motor harmonics, clean acceleration rise and a soft regenerative fall.",
+      "recommended_usage": "Crossfade with the ready hum; gently raise pitch and volume with road speed."
+    },
+    {
+      "id": "electric_acceleration",
+      "vehicle": "Tesla · Electric Roadster",
+      "purpose": "electric acceleration",
+      "duration": 1.8,
+      "loop": false,
+      "wav": "audio/electric_acceleration.wav",
+      "ogg": "audio/electric_acceleration.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "character": "Original electric-roadster interpretation: smooth motor harmonics, clean acceleration rise and a soft regenerative fall.",
+      "recommended_usage": "Single smooth acceleration gesture on a strong throttle input; continuous driving should use the loops."
+    },
+    {
+      "id": "regenerative_braking",
+      "vehicle": "Tesla · Electric Roadster",
+      "purpose": "regenerative braking",
+      "duration": 1.05,
+      "loop": false,
+      "wav": "audio/regenerative_braking.wav",
+      "ogg": "audio/regenerative_braking.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "character": "Original electric-roadster interpretation: smooth motor harmonics, clean acceleration rise and a soft regenerative fall.",
+      "recommended_usage": "Trigger once on significant lift or braking; blend back to the ready hum."
+    },
+    {
+      "id": "blue_thruster_loop",
+      "vehicle": "Tesla · Electric Roadster",
+      "purpose": "blue thruster loop",
+      "duration": 3,
+      "loop": true,
+      "wav": "audio/blue_thruster_loop.wav",
+      "ogg": "audio/blue_thruster_loop.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "character": "Original electric-roadster interpretation: smooth motor harmonics, clean acceleration rise and a soft regenerative fall.",
+      "recommended_usage": "Optional fictional blue-thruster layer, only while boost is active; fade in/out over 80 ms."
+    }
+  ],
+  "runtime_version": "electric-v1"
+}

@@ -1,0 +1,127 @@
+{
+  "passed": true,
+  "files": [
+    {
+      "filename": "audio/idle_ready_loop.wav",
+      "duration": 3.0,
+      "peak_dbfs": -22.7,
+      "rms_dbfs": -32.0,
+      "energy_fraction_above_1khz": 2.4890014553486616e-08,
+      "seam_step": 0.0006655454635620117,
+      "seam_vs_interior": 0.35678630819920687,
+      "loop_check": "PASS"
+    },
+    {
+      "filename": "audio/idle_ready_loop.ogg",
+      "duration": 3.0,
+      "peak_dbfs": -22.89,
+      "rms_dbfs": -32.04,
+      "energy_fraction_above_1khz": 1.846295624069026e-08,
+      "seam_step": 0.0007247067987918854,
+      "seam_vs_interior": 0.3989723832413841,
+      "loop_check": "PASS"
+    },
+    {
+      "filename": "audio/low_mid_motor_loop.wav",
+      "duration": 3.0,
+      "peak_dbfs": -16.07,
+      "rms_dbfs": -26.0,
+      "energy_fraction_above_1khz": 4.879099950497548e-06,
+      "seam_step": 0.0010367631912231445,
+      "seam_vs_interior": 0.17163312719465182,
+      "loop_check": "PASS"
+    },
+    {
+      "filename": "audio/low_mid_motor_loop.ogg",
+      "duration": 3.0,
+      "peak_dbfs": -16.02,
+      "rms_dbfs": -26.04,
+      "energy_fraction_above_1khz": 4.492476452425399e-06,
+      "seam_step": 0.00020584464073181152,
+      "seam_vs_interior": 0.035053580923503205,
+      "loop_check": "PASS"
+    },
+    {
+      "filename": "audio/high_speed_motor_loop.wav",
+      "duration": 3.0,
+      "peak_dbfs": -16.77,
+      "rms_dbfs": -27.0,
+      "energy_fraction_above_1khz": 1.2564780258859548e-05,
+      "seam_step": 0.0026737451553344727,
+      "seam_vs_interior": 0.4277071388591082,
+      "loop_check": "PASS"
+    },
+    {
+      "filename": "audio/high_speed_motor_loop.ogg",
+      "duration": 3.0,
+      "peak_dbfs": -16.72,
+      "rms_dbfs": -27.06,
+      "energy_fraction_above_1khz": 1.1504404786525208e-05,
+      "seam_step": 0.00043727271258831024,
+      "seam_vs_interior": 0.07028683757246865,
+      "loop_check": "PASS"
+    },
+    {
+      "filename": "audio/electric_acceleration.wav",
+      "duration": 1.8,
+      "peak_dbfs": -13.07,
+      "rms_dbfs": -25.0,
+      "energy_fraction_above_1khz": 1.0306180162255009e-05
+    },
+    {
+      "filename": "audio/electric_acceleration.ogg",
+      "duration": 1.8,
+      "peak_dbfs": -13.15,
+      "rms_dbfs": -25.08,
+      "energy_fraction_above_1khz": 9.431556346745889e-06
+    },
+    {
+      "filename": "audio/regenerative_braking.wav",
+      "duration": 1.05,
+      "peak_dbfs": -15.96,
+      "rms_dbfs": -28.0,
+      "energy_fraction_above_1khz": 2.8863321777885537e-06
+    },
+    {
+      "filename": "audio/regenerative_braking.ogg",
+      "duration": 1.05,
+      "peak_dbfs": -15.96,
+      "rms_dbfs": -28.04,
+      "energy_fraction_above_1khz": 2.8644570846961963e-06
+    },
+    {
+      "filename": "audio/blue_thruster_loop.wav",
+      "duration": 3.0,
+      "peak_dbfs": -17.28,
+      "rms_dbfs": -28.0,
+      "energy_fraction_above_1khz": 6.038818431297734e-06,
+      "seam_step": 0.0004489421844482422,
+      "seam_vs_interior": 0.08205500596325903,
+      "loop_check": "PASS"
+    },
+    {
+      "filename": "audio/blue_thruster_loop.ogg",
+      "duration": 3.0,
+      "peak_dbfs": -17.34,
+      "rms_dbfs": -28.1,
+      "energy_fraction_above_1khz": 5.742206247046886e-06,
+      "seam_step": 5.0224363803863525e-05,
+      "seam_vs_interior": 0.009437341174457181,
+      "loop_check": "PASS"
+    },
+    {
+      "filename": "audio/driving_demo.wav",
+      "duration": 12.0,
+      "peak_dbfs": -14.17,
+      "rms_dbfs": -26.0,
+      "energy_fraction_above_1khz": 7.473817924264254e-06
+    },
+    {
+      "filename": "audio/driving_demo.ogg",
+      "duration": 12.0,
+      "peak_dbfs": -14.3,
+      "rms_dbfs": -26.05,
+      "energy_fraction_above_1khz": 7.034044266689632e-06
+    }
+  ]
+}

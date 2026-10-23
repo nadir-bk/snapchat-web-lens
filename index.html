@@ -46,7 +46,9 @@
   <!-- Keep dependencies local: Web Lenses cannot load CDN scripts at runtime. -->
   <script src="./phaser.min.js"></script>
   <script src="./snap-api.js"></script>
-  <script src="./vehicle-audio.js?v=reference-v2-no-release"></script>
+  <script src="./vehicle-audio.js?v=silent-garage-v1"></script>
+  <script src="./onboarding.js?v=silent-garage-v1"></script>
+  <script src="./live-guide.js?v=tutorial-good-luck-popup-v1"></script>
   <script>
   (() => {
     'use strict';
@@ -190,9 +192,12 @@
     };
     const Landscape = {
       blocked: false,
-      sync(size = Viewport.measure()) {
-        const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      isTouchLayout() {
+        return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
           matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('phonePreview');
+      },
+      sync(size = Viewport.measure()) {
+        const mobile = this.isTouchLayout();
         this.blocked = mobile && size.height > size.width;
         document.getElementById('rotate-notice').hidden = !this.blocked;
         const scene = window.__SUMMIT_GAME__?.scene.keys.drive;
@@ -483,7 +488,7 @@
     // serialized/coalesced, and wait for restore so a late load cannot overwrite
     // a higher saved record with a fresh run's smaller score.
     const HighScore = {
-      key: 'summitSprint.highScore.v1', value: 0, cloudValue: 0,
+      key: 'summitSprint.highScore.v2', value: 0, cloudValue: 0,
       listeners: new Set(), ready: false, timer: null,
       valid(value) { const n = Number(value); return Number.isFinite(n) ? Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Math.floor(n))) : 0; },
       loadLocal() {
@@ -931,6 +936,9 @@
       };
     }
 
+    const Onboarding = window.SummitOnboarding({Phaser,VEHICLES,GarageSelection,VehicleAudio,
+      SharpRendering,safeInsets,loadVehicleArtwork,vehicleAxleX,addChassisEmblem,Landscape});
+
     class WelcomeScene extends Phaser.Scene {
       constructor() { super('welcome'); }
 
@@ -940,21 +948,24 @@
 
       create(data = {}) {
         SharpRendering.install(this.game);
+        VehicleAudio.stopPreview();
         // Menus contain only images and shapes. No car, terrain or physics steps.
         this.matter?.world?.pause();
         this.view = data.view === 'garage' ? 'garage' : 'welcome';
+        this.tutorialMode = !!data.tutorial;
         this.garagePage = null;
         this.input.enabled = true;
         this.startingRun = false;
         this.menuReady = GarageSelection.hasLocal || !snapBridge.api;
         this.menuRoot = this.add.container(0, 0).setScrollFactor(0);
+        this.unbindGarage = Onboarding.bindGarage(this);
         this.scale.on('resize', this.renderMenu, this);
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
           this.scale.off('resize', this.renderMenu, this);
           VehicleAudio.stopPreview();
+          this.unbindGarage?.();
         });
         this.renderMenu();
-        if (this.view === 'garage') VehicleAudio.preview(GarageSelection.id);
         selectionReady.then(() => {
           if (!this.sys.isActive() || this.startingRun) return;
           this.menuReady = true;
@@ -976,10 +987,11 @@
         this.menuRoot.add(hit);
         if (label) this.menuText(x, y, label, primary ? 22 : 18, primary ? '#0b1023' : '#fff4cf');
         let pressedId = null;
-        hit.on('pointerdown', (pointer, _x, _y, event) => { event.stopPropagation(); pressedId = pointer.id; });
+        hit.on('pointerdown', (pointer, _x, _y, event) => { event.stopPropagation(); pressedId = pointer.id; this.beginGarageSwipe(pointer); });
         hit.on('pointerout', () => { pressedId = null; });
         hit.on('pointerup', (pointer, _x, _y, event) => {
           event.stopPropagation();
+          if(this.endGarageSwipe(pointer))return;
           if (pressedId !== pointer.id || this.startingRun || !this.menuReady) return;
           pressedId = null;
           action(); // On release: the menu touch cannot become a held driving pedal.
@@ -1002,15 +1014,18 @@
 
       startRun() {
         if (this.startingRun || !this.menuReady || Landscape.blocked) return;
+        if (this.view !== 'garage') { this.openGarage(false); return; }
+        VehicleAudio.stopPreview();
         VehicleAudio.unlock(GarageSelection.id);
         this.startingRun = true;
         GarageSelection.select(GarageSelection.id);
         this.input.enabled = false;
-        this.scene.start('drive', { vehicleId: GarageSelection.id });
+        this.scene.start('drive', { vehicleId: GarageSelection.id, tutorial: this.tutorialMode });
       }
 
       renderMenu() {
         if (!this.menuRoot || this.startingRun) return;
+        this.cleanupCarousel();
         this.menuRoot.removeAll(true);
         this.menuButtons = {};
         const w = this.scale.width, h = this.scale.height, inset = safeInsets();
@@ -1025,42 +1040,7 @@
         g.fillStyle(0x142238, 1).fillRect(0, h*.7, w, h*.3);
         g.lineStyle(2, 0x60e6ef, .24).lineBetween(0, h*.7, w, h*.7);
         if (this.view === 'garage') {
-          const wide = true;
-          this.menuButton('back', inset.left + 66, inset.top + 30, 92, 44, '‹ BACK', () => { VehicleAudio.stopPreview(); this.view = 'welcome'; this.garagePage = null; this.renderMenu(); });
-          const headerY = inset.top + 30;
-          this.menuText(centerX-30, headerY, 'GARAGE', contentHeight < 360 ? 23 : contentHeight < 420 ? 26 : 32);
-          this.menuText(centerX-30, headerY + (contentHeight < 360 ? 22 : 30), 'CHOOSE YOUR NEXT RUN', 11, '#98adc7');
-          const ids = Object.keys(VEHICLES), pageCount = Math.ceil(ids.length / 2);
-          this.garagePage = clamp(this.garagePage ?? Math.floor(ids.indexOf(GarageSelection.id) / 2), 0, pageCount - 1);
-          const pageIds = ids.slice(this.garagePage * 2, this.garagePage * 2 + 2);
-          pageIds.forEach((id, index) => {
-            const selected = GarageSelection.id === id;
-            const cardWidth = Math.min(430, (contentWidth - 48)*.5);
-            const cardAreaHeight = contentHeight - (contentHeight < 360 ? 160 : 186);
-            const cardHeight = Math.min(280, Math.max(96, cardAreaHeight));
-            const x = inset.left + contentWidth * (pageIds.length === 1 ? .5 : index ? .75 : .25);
-            const y = inset.top + (contentHeight < 360 ? 64 : 82) + cardAreaHeight * .5;
-            const card = this.menuButton(id, x, y, cardWidth, cardHeight, '', () => { GarageSelection.select(id); VehicleAudio.preview(id); this.renderMenu(); });
-            card.setFillStyle(selected ? 0x233c4c : 0x17253d).setStrokeStyle(selected ? 3 : 1, selected ? 0x60e6ef : 0x435570);
-            this.menuText(x, y-cardHeight*.35, VEHICLES[id].displayName, contentHeight < 380 ? 16 : 18);
-            this.carPreview(id, x, y, Math.min((cardWidth-40)/190, cardHeight*.46/70, 1.65));
-            this.menuText(x, y+cardHeight*.35, selected ? '✓ SELECTED' : 'TAP TO SELECT', 12, selected ? '#60e6ef' : '#a4b4ca');
-          });
-          if (pageCount > 1) {
-            const compact = true;
-            const pagerY = compact ? inset.top + 30 : h - inset.bottom - 126;
-            const previousX = compact ? w - inset.right - 156 : w*.5 - 105;
-            const nextX = compact ? w - inset.right - 46 : w*.5 + 105;
-            const pageX = compact ? w - inset.right - 101 : w*.5;
-            const previous = this.menuButton('previous', previousX, pagerY, compact ? 44 : 70, 44, '‹', () => { this.garagePage--; this.renderMenu(); });
-            const next = this.menuButton('next', nextX, pagerY, compact ? 44 : 70, 44, '›', () => { this.garagePage++; this.renderMenu(); });
-            this.menuText(pageX, pagerY, `${this.garagePage + 1} / ${pageCount}`, 12, '#a4b4ca');
-            if (this.garagePage === 0) previous.disableInteractive().setAlpha(.35);
-            if (this.garagePage === pageCount-1) next.disableInteractive().setAlpha(.35);
-            this.menuText(centerX, h-inset.bottom-83, `PLAY: ${VEHICLES[GarageSelection.id].displayName}`, 11, '#98adc7');
-          }
-          this.menuButton('play', centerX, h-inset.bottom-42, Math.min(contentWidth-44,320), 52,
-            this.menuReady ? 'PLAY' : 'LOADING…', () => this.startRun(), true);
+          this.renderGarageCarousel(w,h,inset,contentWidth,contentHeight,centerX);
         } else {
           const leftX = inset.left + contentWidth*.29, rightX = inset.left + contentWidth*.76;
           this.menuText(leftX, atY(.065), 'DRIVE  /  FLIP  /  FLY', 11, '#60e6ef');
@@ -1070,12 +1050,13 @@
           this.menuText(leftX, atY(.59) + 35*previewScale + 18, VEHICLES[GarageSelection.id].displayName, 17);
           this.menuText(leftX, atY(.59) + 35*previewScale + 43, VEHICLES[GarageSelection.id].canFly ? 'GAS / BRAKE: THRUSTERS IN AIR' : 'GAS TO DRIVE · BRAKE TO REVERSE', 10, '#98adc7');
           const buttonHeight = clamp(contentHeight*.14, 48, 64), buttonWidth = Math.min(contentWidth*.34,320);
-          this.menuButton('play', rightX, atY(.40), buttonWidth, buttonHeight, this.menuReady ? 'PLAY' : 'LOADING…', () => this.startRun(), true);
-          this.menuButton('garage', rightX, atY(.62), buttonWidth, buttonHeight, 'GARAGE', () => { this.view = 'garage'; this.renderMenu(); VehicleAudio.preview(GarageSelection.id); });
+          this.menuButton('play', rightX, atY(.40), buttonWidth, buttonHeight, this.menuReady ? 'PLAY' : 'LOADING…', () => this.openGarage(false), true);
+          this.menuButton('tutorial', rightX, atY(.62), buttonWidth, buttonHeight, 'TUTORIAL', () => this.openGarage(true));
           if (h > 500) this.menuText(w*.5, h-inset.bottom-25, 'CHASE THE HORIZON. MAKE EVERY LANDING COUNT.', 9, '#8499b3');
         }
       }
     }
+    Object.assign(WelcomeScene.prototype,Onboarding.garageMethods);
 
     class DriveScene extends Phaser.Scene {
       constructor() {
@@ -1137,12 +1118,25 @@
         this.airtimeGroundMs = 0;
         this.airtimePoints = 0;
         this.startX = 180;
+        this.distanceOriginX = this.startX;
+        this.tutorialMode = !!data.tutorial;
         this.maxX = this.startX;
         this.distance = 0;
         this.bonusPoints = 0;
         this.flipCount = 0;
         this.frontFlipCount = 0;
         this.backFlipCount = 0;
+        this.tutorialRestartPending = false;
+        this.tutorialRecoveryUntil = 0;
+        // An empty-fuel tutorial retry is the same instructional session. Keep
+        // earned bonuses, but reset incomplete rotations/airtime with the level.
+        if(this.tutorialMode&&data.tutorialResume?.guide?.version===1&&
+          data.tutorialResume.guide.vehicleId===this.vehicleId){
+          for(const key of ['bonusPoints','flipCount','frontFlipCount','backFlipCount','airtimePoints']){
+            const value=data.tutorialResume.earned?.[key];
+            if(Number.isSafeInteger(value)&&value>=0)this[key]=value;
+          }
+        }
         this.bestDistance = 0;
         this.hasDriven = false;
         this.stationaryTime = 0;
@@ -1229,6 +1223,7 @@
         this.createControls();
         this.createGiveUpPrompt();
         this.createPauseMenu();
+        this.unbindPauseKeys=Onboarding.bindPauseKeys(this);
 
         this.cameras.main.setBackgroundColor(GAME.colors.sky);
         this.cameras.main.scrollY = 0;
@@ -1261,10 +1256,15 @@
         });
         this.snapBridge.loadBest().then((best) => { this.bestDistance = best; });
         this.createPhysicsDebug();
+        const RunGuide = window.SummitRunGuide({ safeInsets });
+        this.runGuide = new RunGuide(this, this.tutorialMode, data.tutorialResume?.guide);
         this.refreshPauseState();
       }
 
       onShutdown() {
+        this.runGuide?.destroy();
+        this.runGuide = null;
+        this.unbindPauseKeys?.();
         this.vehicleAudio?.stop();
         this.vehicleAudio = null;
         this.destroyPauseMenu();
@@ -1555,6 +1555,7 @@
           onComplete: () => fuel.visual.destroy()
         });
         this.fuels.delete(body.id);
+        this.runGuide?.notifyFuel();
       }
 
       pairKey(pair) {
@@ -1850,6 +1851,7 @@
         this.layoutControls(false,false);
         this.refreshPauseState();
         this.renderPauseMenu(paused);
+        this.runGuide?.notifyPause(paused);
       }
 
       setOrientationBlocked(blocked) {
@@ -1890,7 +1892,7 @@
         for(const eventName of ['pointerdown','pointerup'])background.on(eventName,(_p,_x,_y,event)=>event.stopPropagation());
         root.buttons={};
         const rows=[['resume','RESUME',()=>this.setUserPaused(false)],
-          ['restart','RESTART',()=>this.scene.restart({vehicleId:this.vehicleId})],
+          ['restart','RESTART',()=>this.scene.restart({vehicleId:this.vehicleId,tutorial:this.runGuide?.active})],
           ['garage','GARAGE',()=>this.scene.start('welcome',{view:'garage'})],
           ['home','HOME',()=>this.scene.start('welcome',{view:'welcome'})]];
         rows.forEach(([id,label,action],index)=>{
@@ -1901,9 +1903,16 @@
           panel.add([hit,text]);root.buttons[id]=hit;
           hit.on('pointerdown',(_p,_x,_y,event)=>event.stopPropagation());
           hit.on('pointerup',(_p,_x,_y,event)=>{event.stopPropagation();action();});
-          if(index<3)panel.add(this.add.rectangle(panelW/2,6+rowH*(index+1),panelW-32,1,0x586780,.4));
+          if(index<rows.length-1)panel.add(this.add.rectangle(panelW/2,6+rowH*(index+1),panelW-32,1,0x586780,.4));
         });
         if(animate)this.tweens.add({targets:panel,x:left,duration:170,ease:'Cubic.easeOut'});
+        const replayWidth=Math.min(224,Math.max(180,left-i.left-24));
+        this.overlayButton(root,'tutorial',i.left+12+replayWidth/2,h-i.bottom-38,replayWidth,'TUTORIAL',()=>this.replayTutorial());
+      }
+
+      replayTutorial() {
+        if(this.gameOver)return;
+        this.scene.start('welcome',{view:'garage',tutorial:true});
       }
 
       frameVehicle() {
@@ -2561,6 +2570,11 @@
         }
         this.stationaryContactGap=0;
         if(speed<limits.speedMps)this.stationaryTime+=delta;
+        if(this.runGuide?.active){
+          this.showGiveUpPrompt(false);
+          if(this.stationaryTime>=GAME.stuckDelayMs)this.recoverTutorialVehicle();
+          return;
+        }
         this.showGiveUpPrompt(this.stationaryTime>=GAME.stuckDelayMs);
       }
 
@@ -2805,12 +2819,100 @@
         return this.fuelEmptyStopTime + 1e-7 >= GAME.fuelEmptyStopDelayMs;
       }
 
+      recoverTutorialVehicle() {
+        if(!this.runGuide?.active||this.gameOver||this.userPaused||this.orientationBlocked||
+          this.tutorialRestartPending||this.fuel<=0||this.physicsClock<this.tutorialRecoveryUntil)return false;
+        const {spec,chassis,wheels,bodies}=this.vehicle;
+        const current=chassisOrigin(chassis,spec),rear=vehicleAxleX(spec,0),front=vehicleAxleX(spec,1);
+        const clearance=2,radius=spec.wheelRadius,hubY=spec.axleY+spec.suspensionRestLength;
+        const minimumX=this.reverseBarrierX+Math.max(spec.chassisWidth/2,Math.abs(rear)+radius)+12;
+        let target=null;
+        // Nearest clear footprint first; all candidates stay within 240 world px.
+        for(let offset=0;offset<=240&&!target;offset+=24){
+          for(const direction of offset?[1,-1]:[0]){
+            const x=Math.max(minimumX,current.x+offset*direction);
+            if(!Number.isFinite(x)||Math.abs(x-current.x)>240)continue;
+            const slope=(this.terrainY(x+front)-this.terrainY(x+rear))/(front-rear);
+            if(!Number.isFinite(slope)||Math.abs(slope)>.8)continue;
+            const angle=Math.atan(slope),co=Math.cos(angle),si=Math.sin(angle);
+            let y=Infinity;const wheelLimits=[];
+            for(const axle of [rear,front]){
+              const dx=co*axle-si*hubY,dy=si*axle+co*hubY;let limit=Infinity;
+              for(let sample=-radius;sample<=radius;sample+=radius/8){
+                limit=Math.min(limit,this.terrainY(x+dx+sample)-dy-Math.sqrt(Math.max(0,radius*radius-sample*sample))-clearance);
+              }
+              wheelLimits.push(limit);y=Math.min(y,limit);
+            }
+            // Check the collider's conservative bottom edge, not the artwork.
+            for(let localX=-spec.chassisWidth/2;localX<=spec.chassisWidth/2;localX+=4){
+              for(const localY of [(spec.colliderOffsetY||0)-spec.chassisHeight/2,(spec.colliderOffsetY||0)+spec.chassisHeight/2]){
+                y=Math.min(y,this.terrainY(x+co*localX-si*localY)-si*localX-co*localY-clearance);
+              }
+            }
+            if(Number.isFinite(y)&&wheelLimits.every(limit=>limit-y<=18))target={x,y,angle,co,si};
+            if(target)break;
+          }
+        }
+        if(!target)return false;
+        this.createTerrainAround(target.x);
+        // This is a discrete tutorial rescue, never an ordinary driving correction.
+        const place=(body,x,y,angle)=>{
+          MatterBody.setAngle(body,angle);MatterBody.setPosition(body,{x,y});
+          MatterBody.setVelocity(body,{x:0,y:0});MatterBody.setAngularVelocity(body,0);
+          body.force.x=body.force.y=body.torque=0;
+          body.positionImpulse.x=body.positionImpulse.y=0;
+          body.constraintImpulse.x=body.constraintImpulse.y=body.constraintImpulse.angle=0;
+          if(body.plugin?.wheelStopImpulse)Object.assign(body.plugin.wheelStopImpulse,{x:0,y:0,angle:0});
+        };
+        const {x,y,angle,co,si}=target,cx=spec.chassisCenterOfMassX||0,cy=spec.chassisCenterOfMassY||0;
+        place(chassis,x+co*cx-si*cy,y+si*cx+co*cy,angle);
+        wheels.forEach((wheel,index)=>{const axle=vehicleAxleX(spec,index);place(wheel,x+co*axle-si*hubY,y+si*axle+co*hubY,angle);});
+        // Drop old contact/constraint warm starts so the previous roof impact
+        // cannot push the upright assembly over again or award a synthetic flip.
+        const pairs=this.matter.world.engine.pairs,belongs=pair=>bodies.includes(pair.bodyA.parent)||bodies.includes(pair.bodyB.parent);
+        for(const pair of pairs.list)if(belongs(pair))delete pairs.table[pair.id];
+        for(const key of ['list','collisionStart','collisionActive','collisionEnd'])pairs[key]=pairs[key].filter(pair=>!belongs(pair));
+        this.wheelContactPairs.forEach(set=>set.clear());this.activePairKeys.clear();this.chassisContactPairs.clear();
+        Object.values(this.chassisContactRegions).forEach(set=>set.clear());
+        Object.keys(this.chassisRegionLastContact).forEach(key=>this.chassisRegionLastContact[key]=-Infinity);
+        this.vehicle.wheelState.forEach(state=>{state.normals.clear();state.normal=null;state.physicalContact=false;});
+        for(const key of ['wheelLastContact','wheelLastPhysicalStep'])this[key].fill(-Infinity);
+        for(const key of ['wheelWasGrounded','wheelWasPhysicallyGrounded','physicallyGrounded','groundedWithGrace'])this[key].fill(false);
+        for(const key of ['wheelGripRecovery','wheelSlip','appliedWheelTorque','appliedTractionForce'])this[key].fill(0);
+        this.vehicle.suspension.forEach(mount=>{for(const key of Object.keys(mount))if(!['wheel','axleX'].includes(key))mount[key]=key==='travel'?spec.suspensionRestLength:0;});
+        this.throttleTorqueBlend=0;this.clearThrusters();this.thrusterContactReady=false;
+        this.lastFlipAngle=angle;this.flipRotation=this.flipRotationNoise=0;this.runGuide.lastAngle=angle;this.runGuide.previousVx=0;
+        this.lastChassisVy=0;this.flipRecoveryTime=this.roofContactStableTime=0;this.flipWarning.setVisible(false);
+        this.stationaryTime=this.stationaryContactGap=0;this.stationaryAnchorX=x;this.showGiveUpPrompt(false);
+        for(const key of ['airtimeActive','airtimeArmed','airtimeNeedsRearm'])this[key]=false;
+        for(const key of ['airtimeMs','airtimeLandingMs','airtimeGapMs','airtimeGroundMs'])this[key]=0;
+        this.airtimeTouchdownMs=null;this.airtimeText.setVisible(false);
+        this.contactState=this.updateContactState(0,[false,false]);this.distance=0;
+        this.visualPose=this.readVehicleVisualPose();this.previousVisualPose=this.visualPose;this.syncVisuals();
+        this.tutorialRecoveryUntil=this.physicsClock+1200;
+        return true;
+      }
+
+      restartTutorialIfEmpty() {
+        if(this.tutorialRestartPending)return true;
+        if(!this.runGuide?.active||this.fuel>0||this.gameOver||this.userPaused||this.orientationBlocked)return false;
+        this.tutorialRestartPending=true;
+        const earned={};
+        for(const key of ['bonusPoints','flipCount','frontFlipCount','backFlipCount','airtimePoints'])earned[key]=this[key];
+        this.scene.restart({vehicleId:this.vehicleId,tutorial:true,
+          tutorialResume:{guide:this.runGuide.snapshot(),earned}});
+        return true;
+      }
+
       checkFailStates(delta, contactState, gameplayDelta = delta) {
         if(this.gameOver||this.userPaused||this.orientationBlocked)return;
+        if(this.restartTutorialIfEmpty())return;
+        const tutorial=this.runGuide?.active;
+        if(tutorial&&contactState?.upsideDown&&this.hasRealTerrainContact())this.recoverTutorialVehicle();
         // Update all candidates before choosing a result. Resource exhaustion
         // must never bypass roof recovery or off-course checks.
         const offCourse=this.vehicle.chassis.position.y>this.initialHeight+1000;
-        const flipped=this.updateFlipRecovery(delta,contactState);
+        const flipped=tutorial?false:this.updateFlipRecovery(delta,contactState);
         let exhausted=false;
         if (this.fuel <= 0) {
           const expired=this.updateFuelEmptyTimeout(gameplayDelta);
@@ -2827,7 +2929,9 @@
 
       endGame(reason) {
         if (this.gameOver) return;
+        if(this.runGuide?.active&&['CAR FLIPPED','RUN ENDED'].includes(reason)){this.recoverTutorialVehicle();return;}
         this.gameOver = true;
+        this.runGuide?.layout();
         this.vehicleAudio?.stop();
         this.flipWarning?.setVisible(false);
         this.airtimeText?.setVisible(false);
@@ -2865,7 +2969,7 @@
         this.resultData={reason,finalDistance,finalScore};
         this.renderGameOver();
 
-        this.keys?.SPACE.once('down', () => this.scene.restart());
+        this.keys?.SPACE.once('down', () => this.scene.restart({vehicleId:this.vehicleId,tutorial:this.runGuide?.active}));
       }
 
       renderGameOver() {
@@ -2882,7 +2986,7 @@
         text(x,top+68,finalDistance+' m   ·   '+this.flipCount+' FLIPS',16);
         text(x,top+91,'SCORE  '+finalScore,21,'#60e6ef');
         text(x,top+112,'👑 HIGH SCORE: '+HighScore.value,12,'#ffdf75');
-        this.overlayButton(root,'retry',x,bottom-86,pw-24,'RETRY',()=>this.scene.restart(),true);
+        this.overlayButton(root,'retry',x,bottom-86,pw-24,'RETRY',()=>this.scene.restart({vehicleId:this.vehicleId,tutorial:this.runGuide?.active}),true);
         this.menuReturnButton=this.overlayButton(root,'home',x-(pw-12)/4,bottom-28,(pw-36)/2,'HOME',()=>this.scene.start('welcome',{view:'welcome'}));
         this.overlayButton(root,'garage',x+(pw-12)/4,bottom-28,(pw-36)/2,'GARAGE',()=>this.scene.start('welcome',{view:'garage'}));
       }
@@ -2897,6 +3001,7 @@
         this.createTerrainAround(chassisOrigin(this.vehicle.chassis,this.vehicle.spec).x);
         this.pruneTerrain(chassisOrigin(this.vehicle.chassis,this.vehicle.spec).x);
         this.renderPauseMenu();
+        this.runGuide?.layout();
         if(this.resultData)this.renderGameOver();
         Landscape.sync();
       }
@@ -2945,7 +3050,7 @@
       }
 
       update(_time, rawDelta) {
-        if (this.gameOver || this.userPaused || this.orientationBlocked) return;
+        if (this.gameOver || this.userPaused || this.orientationBlocked || this.tutorialRestartPending) return;
         // UI/fuel use elapsed render time; vehicle forces run on Matter steps.
         const delta = Math.min(rawDelta, 50);
         this.physicsClock += delta;
@@ -2991,7 +3096,7 @@
 
         const carX = chassisOrigin(chassis, this.vehicle.spec).x;
         this.maxX = Math.max(this.maxX, carX);
-        this.distance = (this.maxX - this.startX) / GAME.pixelsPerMeter;
+        this.distance = this.runGuide?.active ? 0 : (this.maxX - this.distanceOriginX) / GAME.pixelsPerMeter;
         this.fuel = clamp(this.fuel - this.vehicle.spec.fuelBurnPerSecond * (delta / 1000), 0, this.vehicle.spec.fuelCapacity);
         if (this.vehicleAudio) {
           const { spec, wheels } = this.vehicle;
@@ -2999,6 +3104,12 @@
             fuel: this.fuel,
             gas: input.right && !input.left,
             reverse: input.left && !input.right && chassis.velocity.x <= spec.reverseEngageSpeed,
+            brake: input.left && chassis.velocity.x > spec.reverseEngageSpeed && this.hasRealTerrainContact(),
+            airborne: spec.canFly && !this.hasRealTerrainContact(),
+            // Read the applied forces after spin/ascent limits, never input intent.
+            thrustStrength: spec.canFly ? this.thrusterForce / Math.max(1e-9, Math.min(spec.flight.forceLimit,
+              this.vehicle.bodies.reduce((sum, body) => sum + body.mass, 0) *
+              Math.abs(this.matter.world.engine.gravity.y) * this.matter.world.engine.gravity.scale * spec.flight.weightMultiplier)) : 0,
             speed: Math.hypot(chassis.velocity.x, chassis.velocity.y),
             downSpeed: Math.max(0, chassis.velocity.y),
             wheelSpeed: wheels.reduce((sum, wheel) => sum + Math.abs(wheel.angularVelocity), 0) / wheels.length,
@@ -3010,6 +3121,8 @@
           }, delta / 1000);
         }
         if (this.vehicle.spec.canFly && this.fuel <= 0) this.clearThrusters();
+        if (this.restartTutorialIfEmpty()) return;
+        this.runGuide?.tick(input, delta);
         this.distanceText.setText(`${Math.floor(this.distance / GAME.distanceScoreDivisor)} m`);
         this.updateScoreHud();
         this.drawHud();

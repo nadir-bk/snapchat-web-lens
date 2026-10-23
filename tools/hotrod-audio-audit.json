@@ -1,0 +1,46 @@
+{
+  "passed": true,
+  "zipBytes": 13834736,
+  "hashes": [
+    {
+      "file": "audio/idle_loop.ogg",
+      "sha256": "819d516578c19d0e279b44553d9aaf307fb6386a0965b095638d8c78d94c79ba"
+    },
+    {
+      "file": "audio/idle_loop.wav",
+      "sha256": "3f957844cb35f0141be4e297e059bcd967ca28d6e61c87f66aff70909ce1bb23"
+    },
+    {
+      "file": "audio/low_mid_loop.ogg",
+      "sha256": "d3c6c8230c0cf4e95d3804b2f38ff987176116924746135212a4e11b5e03577c"
+    },
+    {
+      "file": "audio/low_mid_loop.wav",
+      "sha256": "8c801ee4655d955124f6a88bd366b0fc64e6ce40ceee958843f9ee407c3acad5"
+    },
+    {
+      "file": "audio/acceleration.ogg",
+      "sha256": "3cdc0bd5e0e579093b825c5394056cf0f9c5ce5f5ca716102a076898d64e9881"
+    },
+    {
+      "file": "audio/acceleration.wav",
+      "sha256": "15603b112a2e79b0841510c18a15345f528997a06ff1b78bbfb301b96d1c9650"
+    },
+    {
+      "file": "audio/brake.ogg",
+      "sha256": "5b51381fd6a13dca7a7652d0c4ba53c25a82590be267fcd1ede2af273028f0ec"
+    },
+    {
+      "file": "audio/brake.wav",
+      "sha256": "7e69010d3c8fc9152515c9c7eb31085af75395ddcdac73d74b205c1ef981ca5a"
+    },
+    {
+      "file": "audio/driving_demo.ogg",
+      "sha256": "4b866383aebfc9cd6bbd720b36ad177ca88a39f972f70db38f6f76234d7c28ec"
+    },
+    {
+      "file": "audio/driving_demo.wav",
+      "sha256": "be64856bd9a988fb167313653cd7809d4d6cb619dfeb913a95285d2aab9a2898"
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "title": "GTR Racer \u00b7 original GT race-car preview",
+  "origin": "Fully procedural six-cylinder combustion, intake/exhaust resonances and turbo excitation. No recorded inputs, manufacturer samples or copied audio.",
+  "creative_direction": "Aggressive modern twin-turbo GT racing character inspired by the requested Ford GT character; an original interpretation, not an exact vehicle recording.",
+  "sample_rate": 48000,
+  "wav_format": "24-bit PCM mono",
+  "ogg_format": "Ogg Vorbis quality 0.8",
+  "loop_policy": "Loop the whole decoded buffer; end points are exclusive. No padding, gaps or per-cycle fades. Maintain consistent RPM identity with equal-power crossfades.",
+  "mixing": "Engine loops share a -21 dBFS RMS target. Recommended gains are starting values relative to full asset amplitude, before master gain; allow headroom when layering.",
+  "assets": [
+    {
+      "id": "gtr_idle_loop",
+      "vehicle": "GTR Racer",
+      "purpose": "gtr idle loop",
+      "duration": 3.0,
+      "loop": true,
+      "wav": "audio/gtr_idle_loop.wav",
+      "ogg": "audio/gtr_idle_loop.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "character": "Original twin-turbo V6 race character: deep steady idle, loaded exhaust bite, smooth upper revs and subtle boost texture.",
+      "recommended_usage": "Deep steady performance idle. Crossfade into the low/mid layer over 120\u2013200 ms.",
+      "loop_start_seconds": 0.0,
+      "loop_end_seconds": 3.0,
+      "loop_start_sample": 0,
+      "loop_end_sample": 144000,
+      "loop_end_is_exclusive": true,
+      "recommended_volume": {
+        "linear_gain": 0.55,
+        "master_gain": 0.65,
+        "target_rms_dbfs": -21
+      }
+    },
+    {
+      "id": "gtr_low_mid_loop",
+      "vehicle": "GTR Racer",
+      "purpose": "gtr low mid loop",
+      "duration": 3.0,
+      "loop": true,
+      "wav": "audio/gtr_low_mid_loop.wav",
+      "ogg": "audio/gtr_low_mid_loop.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "character": "Original twin-turbo V6 race character: deep steady idle, loaded exhaust bite, smooth upper revs and subtle boost texture.",
+      "recommended_usage": "Loaded driving and strong acceleration bed. Blend by engine RPM and load, with modest pitch changes.",
+      "loop_start_seconds": 0.0,
+      "loop_end_seconds": 3.0,
+      "loop_start_sample": 0,
+      "loop_end_sample": 144000,
+      "loop_end_is_exclusive": true,
+      "recommended_volume": {
+        "linear_gain": 0.72,
+        "master_gain": 0.65,
+        "target_rms_dbfs": -21
+      }
+    },
+    {
+      "id": "gtr_high_speed_loop",
+      "vehicle": "GTR Racer",
+      "purpose": "gtr high speed loop",
+      "duration": 3.0,
+      "loop": true,
+      "wav": "audio/gtr_high_speed_loop.wav",
+      "ogg": "audio/gtr_high_speed_loop.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "character": "Original twin-turbo V6 race character: deep steady idle, loaded exhaust bite, smooth upper revs and subtle boost texture.",
+      "recommended_usage": "Smooth high-RPM racing bed. Equal-power crossfade from low/mid without simulated gear cuts.",
+      "loop_start_seconds": 0.0,
+      "loop_end_seconds": 3.0,
+      "loop_start_sample": 0,
+      "loop_end_sample": 144000,
+      "loop_end_is_exclusive": true,
+      "recommended_volume": {
+        "linear_gain": 0.68,
+        "master_gain": 0.65,
+        "target_rms_dbfs": -21
+      }
+    },
+    {
+      "id": "gtr_acceleration",
+      "vehicle": "GTR Racer",
+      "purpose": "gtr acceleration",
+      "duration": 1.65,
+      "loop": false,
+      "wav": "audio/gtr_acceleration.wav",
+      "ogg": "audio/gtr_acceleration.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "character": "Original twin-turbo V6 race character: deep steady idle, loaded exhaust bite, smooth upper revs and subtle boost texture.",
+      "recommended_usage": "Immediate throttle surge on significant acceleration. Rate-limit one-shots and blend under the RPM loops.",
+      "loop_start_seconds": null,
+      "loop_end_seconds": null,
+      "loop_start_sample": null,
+      "loop_end_sample": null,
+      "loop_end_is_exclusive": null,
+      "recommended_volume": {
+        "linear_gain": 0.65,
+        "master_gain": 0.65,
+        "target_rms_dbfs": -20.5
+      }
+    },
+    {
+      "id": "gtr_deceleration",
+      "vehicle": "GTR Racer",
+      "purpose": "gtr deceleration",
+      "duration": 1.1,
+      "loop": false,
+      "wav": "audio/gtr_deceleration.wav",
+      "ogg": "audio/gtr_deceleration.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "character": "Original twin-turbo V6 race character: deep steady idle, loaded exhaust bite, smooth upper revs and subtle boost texture.",
+      "recommended_usage": "Natural throttle-release and engine-braking tail, with a subtle turbo pressure vent. Blend back to idle; no tire sounds.",
+      "loop_start_seconds": null,
+      "loop_end_seconds": null,
+      "loop_start_sample": null,
+      "loop_end_sample": null,
+      "loop_end_is_exclusive": null,
+      "recommended_volume": {
+        "linear_gain": 0.55,
+        "master_gain": 0.65,
+        "target_rms_dbfs": -23
+      }
+    },
+    {
+      "id": "gtr_driving_demo",
+      "vehicle": "GTR Racer",
+      "purpose": "gtr driving demo",
+      "duration": 12.0,
+      "loop": false,
+      "wav": "audio/gtr_driving_demo.wav",
+      "ogg": "audio/gtr_driving_demo.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "character": "Original twin-turbo V6 race character: deep steady idle, loaded exhaust bite, smooth upper revs and subtle boost texture.",
+      "recommended_usage": "Audition only: 12 seconds of idle, throttle surge, loaded low/mid cruise, smooth high RPM and natural deceleration. No hard gear shifts.",
+      "loop_start_seconds": null,
+      "loop_end_seconds": null,
+      "loop_start_sample": null,
+      "loop_end_sample": null,
+      "loop_end_is_exclusive": null,
+      "recommended_volume": {
+        "linear_gain": 0.75,
+        "master_gain": 0.65,
+        "target_rms_dbfs": -21
+      }
+    }
+  ]
+}

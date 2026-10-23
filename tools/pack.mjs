@@ -5,6 +5,8 @@ import { deflateRawSync } from 'node:zlib';
 
 const files = [
   'index.html',
+  'onboarding.js',
+  'live-guide.js',
   'preview.html',
   'phaser.min.js',
   'snap-api.js',
@@ -17,14 +19,27 @@ const files = [
   'assets/summit-gt-wheel.png'
 ];
 // Include the local profile manifest and both supplied codecs (WAV is the
-// mobile-browser fallback). Never package the other vehicle preview sounds.
-const audioRoot = 'assets/audio/trail-scout/reference-v2';
-const audioManifestPath = `${audioRoot}/manifest.json`;
-const audioManifest = JSON.parse(await readFile(audioManifestPath, 'utf8'));
-files.push(audioManifestPath);
-for (const name of new Set(audioManifest.assets.flatMap(asset => [asset.ogg, asset.wav]).filter(Boolean))) {
-  if (!/^audio\/[a-z0-9_-]+\.(ogg|wav)$/.test(name)) throw new Error(`Invalid local audio path: ${name}`);
-  files.push(`${audioRoot}/${name}`);
+// mobile-browser fallback). Only explicitly installed profiles are packaged.
+for (const audioRoot of ['assets/audio/trail-scout/reference-v2', 'assets/audio/electric-roadster/electric-v1', 'assets/audio/golden-hot-rod/hotrod-v1', 'assets/audio/gtr-racer/gtr-v1']) {
+  const audioManifestPath = `${audioRoot}/manifest.json`;
+  const audioManifest = JSON.parse(await readFile(audioManifestPath, 'utf8'));
+  if (audioRoot.includes('gtr-racer')) {
+    const allowed = ['gtr_idle_loop', 'gtr_low_loop', 'gtr_low_mid_loop', 'gtr_acceleration', 'gtr_deceleration'];
+    if (audioManifest.assets.length !== allowed.length || new Set(audioManifest.assets.map(a => a.id)).size !== allowed.length ||
+      audioManifest.assets.some(a => !allowed.includes(a.id) || ['ogg', 'wav'].some(c => a[c] !== `audio/${a.id}.${c}`)))
+      throw new Error('Unexpected GTR runtime audio');
+  }
+  if (audioRoot.includes('electric-roadster')) {
+    const allowed = ['idle_ready_loop', 'low_mid_motor_loop', 'electric_acceleration', 'regenerative_braking', 'blue_thruster_loop'];
+    if (audioManifest.assets.length !== allowed.length || new Set(audioManifest.assets.map(a => a.id)).size !== allowed.length ||
+      audioManifest.assets.some(a => !allowed.includes(a.id) || ['ogg', 'wav'].some(c => a[c] !== `audio/${a.id}.${c}`)))
+      throw new Error('Unexpected Roadster runtime audio');
+  }
+  files.push(audioManifestPath);
+  for (const name of new Set(audioManifest.assets.flatMap(asset => [asset.ogg, asset.wav]).filter(Boolean))) {
+    if (!/^audio\/[a-z0-9_-]+\.(ogg|wav)$/.test(name)) throw new Error(`Invalid local audio path: ${name}`);
+    files.push(`${audioRoot}/${name}`);
+  }
 }
 const outputName = 'summit-sprint-web-lens.zip';
 

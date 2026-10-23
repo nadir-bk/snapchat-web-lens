@@ -1,13 +1,48 @@
 /* Local, manifest-driven vehicle audio. Reads telemetry; never writes vehicle state. */
 (() => {
   'use strict';
+  const AUDIO_VERSION = 'reference-v2-throttle-response-1';
   const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  // Both cars share this profile object, its decoded-buffer cache and asset URLs.
+  const sharedGtrProfile = {
+      version: 'gtr-two-speed-v2',
+      manifest: './assets/audio/gtr-racer/gtr-v1/manifest.json?v=gtr-two-speed-v2',
+      motorType: 'two-speed',
+      // Pack recommendations scaled down for the game's shared master mix.
+      mix: { idle: .165, low: .17, drive: .196, acceleration: .104, release: .088 },
+      roles: {
+        loops: ['gtr idle loop', 'gtr low loop', 'gtr low mid loop'],
+        acceleration: 'gtr acceleration', release: 'gtr deceleration'
+      }
+  };
   const profiles = {
+    orange: sharedGtrProfile,
+    pink: sharedGtrProfile,
+    hotrod: {
+      version: 'hotrod-v1',
+      manifest: './assets/audio/golden-hot-rod/hotrod-v1/manifest.json?v=hotrod-v1',
+      motorType: 'hotrod',
+      roles: {
+        loops: ['idle loop', 'low mid loop'],
+        acceleration: 'acceleration', release: 'brake', preview: 'driving demo'
+      }
+    },
+    electric: {
+      version: 'electric-v1',
+      manifest: './assets/audio/electric-roadster/electric-v1/manifest.json?v=electric-v1',
+      motorType: 'electric',
+      roles: {
+        loops: ['idle ready loop', 'low mid motor loop'],
+        acceleration: 'electric acceleration', release: 'regenerative braking',
+        thruster: 'blue thruster loop'
+      }
+    },
     trail: {
-      manifest: './assets/audio/trail-scout/reference-v2/manifest.json?v=reference-v2',
+      manifest: `./assets/audio/trail-scout/reference-v2/manifest.json?v=${AUDIO_VERSION}`,
+      throttleAttack: { guard: .08, fade: .025, duration: .32 },
       roles: {
         loops: ['idle loop', 'torque drive loop', 'loaded climb loop'],
-        acceleration: 'throttle acceleration', preview: 'driving demo'
+        acceleration: 'throttle acceleration', release: 'throttle release', preview: 'driving demo'
       }
     }
   };
@@ -17,6 +52,27 @@
     else { const current = param.value; param.cancelScheduledValues(time); param.setValueAtTime(current, time); }
     param.setTargetAtTime(value, time, seconds);
   };
+
+  // Original "Summit Spark": three rounded ascending plinks, with tiny pitch
+  // scoops and soft tails. Synthesized locally: no downloaded/copied sound asset.
+  function createTutorialStepCue(owner) {
+    const ctx=owner.context,now=ctx.currentTime,cue={gain:ctx.createGain(),voices:new Set()};
+    cue.gain.gain.value=1;cue.gain.connect(owner.master);
+    for(const [frequency,delay,duration,level] of [[1046.5,0,.12,.105],[1396.91,.06,.13,.085],[1864.66,.12,.18,.075]]){
+      const source=ctx.createOscillator(),gain=ctx.createGain(),at=now+delay;
+      source.type='sine';source.frequency.setValueAtTime(frequency*1.025,at);
+      source.frequency.exponentialRampToValueAtTime(frequency,at+.025);
+      gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(level,at+.006);
+      gain.gain.exponentialRampToValueAtTime(.0001,at+duration-.008);
+      gain.gain.linearRampToValueAtTime(0,at+duration);
+      source.connect(gain);gain.connect(cue.gain);
+      const voice={source,gain};cue.voices.add(voice);
+      source.onended=()=>{source.disconnect();gain.disconnect();cue.voices.delete(voice);
+        if(!cue.voices.size){cue.gain.disconnect();if(owner.tutorialCue===cue)owner.tutorialCue=null;}};
+      source.start(at);source.stop(at+duration+.005);
+    }
+    return cue;
+  }
 
   class VehicleAudioSession {
     constructor(owner, profile, vehicleId, mode = 'gameplay') {
@@ -28,6 +84,7 @@
       this.paused = false;
       this.nodes = new Map();
       this.voices = new Map();
+      this.retiringVoices = new Set();
       this.cooldowns = new Map();
       this.lastThrottle = false;
       this.clock = 0;
@@ -70,6 +127,7 @@
 
     syncPause() {
       clearTimeout(this.suspendTimer);
+      if(this.blocked)this.owner.stopTutorialStepSound();
       const ctx = this.owner.context;
       if (!this.active || !ctx || !this.gate) return;
       smooth(this.gate.gain, this.blocked ? 0 : 1, ctx.currentTime, .012);
@@ -86,40 +144,59 @@
       this.syncPause();
     }
 
-    shot(id, volume, rate = 1, group = 'effect', cooldown = .8) {
+    fadeVoice(voice, seconds = .025) {
+      if (!voice || this.retiringVoices.has(voice)) return;
+      const now = this.owner.context.currentTime, param = voice.gain.gain;
+      if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(now);
+      else { const value = param.value; param.cancelScheduledValues(now); param.setValueAtTime(value, now); }
+      param.linearRampToValueAtTime(0, now + seconds);
+      voice.source.stop(now + seconds);
+      this.retiringVoices.add(voice);
+      if (this.voices.get(voice.group) === voice) this.voices.delete(voice.group);
+    }
+
+    shot(id, volume, rate = 1, group = 'effect', cooldown = .8, options = {}) {
       if (!this.active || this.blocked || !this.data ||
-          this.clock < (this.cooldowns.get(id) || 0)) return;
+          this.owner.context.currentTime + .004 < (this.cooldowns.get(id) || 0)) return;
       const asset = this.data.get(id);
       if (!asset || asset.loop) return; // Never turn the supplied transients into loops.
       if (id === this.profile.preview && this.mode !== 'preview') return;
+      if (this.mode === 'gameplay' && group === 'engine' && !(this.telemetry?.fuel > 0)) return;
       const ctx = this.owner.context, now = ctx.currentTime;
       const previous = this.voices.get(group);
       if (previous) {
-        // A throttle lift must remain audible even during the acceleration tail.
-        if (id !== this.profile.release) return;
-        smooth(previous.gain.gain, 0, now, .008);
-        previous.source.stop(now + .05);
-        this.voices.delete(group);
+        if (!options.retrigger && id !== this.profile.release) return;
+        this.fadeVoice(previous, options.fade ?? .025);
       }
       if (this.voices.size >= 3) return;
       const source = ctx.createBufferSource(), gain = ctx.createGain();
       source.buffer = asset.buffer; source.loop = false;
       source.playbackRate.value = clamp(rate, .85, 1.25);
-      const duration = source.buffer.duration / source.playbackRate.value;
+      const offset = clamp(options.offset ?? 0, 0, Math.max(0, source.buffer.duration - .08));
+      // Reserve enough source material for the fastest allowed pitch, including
+      // subsequent RPM changes. Short attacks reuse the original unedited sample.
+      const duration = options.duration === undefined
+        ? (source.buffer.duration - offset) / source.playbackRate.value
+        : Math.min(options.duration, (source.buffer.duration - offset) / 1.25);
+      const level = clamp(volume, 0, .25) * asset.gain;
       gain.gain.setValueAtTime(0, now);
-      gain.gain.linearRampToValueAtTime(clamp(volume, 0, .25) * asset.gain, now + .008);
-      gain.gain.setValueAtTime(clamp(volume, 0, .25) * asset.gain, now + Math.max(.009, duration - .045));
+      gain.gain.linearRampToValueAtTime(level, now + .008);
+      if (options.duration !== undefined) {
+        gain.gain.exponentialRampToValueAtTime(Math.max(.0001, level * .28), now + duration - .045);
+      } else gain.gain.setValueAtTime(level, now + Math.max(.009, duration - .045));
       gain.gain.linearRampToValueAtTime(0, now + duration);
       source.connect(gain); gain.connect(group === 'engine' ? this.power : this.effects);
-      const voice = { source, gain };
+      const voice = { source, gain, id, group };
       this.voices.set(group, voice);
-      this.cooldowns.set(id, this.clock + cooldown);
+      this.cooldowns.set(id, now + cooldown);
       source.onended = () => {
         source.disconnect(); gain.disconnect();
         if (this.voices.get(group) === voice) this.voices.delete(group);
+        this.retiringVoices.delete(voice);
         if (this.mode === 'preview' && this.active) this.stop();
       };
-      source.start();
+      source.start(now, offset);
+      if (options.duration !== undefined) source.stop(now + duration);
     }
 
     update(t, seconds) {
@@ -127,6 +204,8 @@
       this.telemetry = t;
       if (!this.active || this.blocked) return;
       this.clock += seconds;
+      if (this.profile.motorType === 'electric') return this.updateElectric(t);
+      if (['hotrod', 'two-loop', 'two-speed'].includes(this.profile.motorType)) return this.updateTwoLoopEngine(t, seconds);
       const throttle = t.fuel > 0 && (t.gas || t.reverse);
       // Matter velocities are read in their native per-step units and normalized
       // by the existing vehicle limits. Wheel spin, road speed and actual torque
@@ -142,36 +221,168 @@
       if (this.gate) {
         const now = this.owner.context.currentTime;
         smooth(this.power.gain, t.fuel > 0 ? 1 : 0, now, .06);
-        const duck = this.voices.has('engine') ? .7 : 1;
-        const volume = (.13 + (throttle ? .045 + load * .025 : .005)) * duck;
+        // The continuous engine owns the mix; an attack never ducks its loops.
+        const volume = .13 + (throttle ? .045 + load * .025 : .005);
         this.profile.loops.forEach((id, i) => {
           const node = this.nodes.get(id);
           if (!node) return;
           smooth(node.gain.gain, weights[i] * volume * this.data.get(id).gain, now, .065);
           smooth(node.source.playbackRate, clamp(.88 + rpm * .32 + load * .04, .85, 1.3), now, .1);
         });
-        if (throttle && !this.lastThrottle) this.shot(this.profile.acceleration, .12, 1, 'engine', 1.2);
-        if (this.profile.release && !throttle && this.lastThrottle && t.fuel > 0) this.shot(this.profile.release, .14, 1, 'engine', .8);
+        const attack = this.profile.throttleAttack;
+        const attackRate = clamp(.90 + rpm * .30 + load * .05, .90, 1.25);
+        const current = this.voices.get('engine');
+        if (attack && current?.id === this.profile.acceleration) {
+          smooth(current.source.playbackRate, attackRate, now, .035);
+        }
+        if (t.fuel <= 0) this.fadeVoice(current, attack?.fade);
+        if (throttle && !this.lastThrottle) {
+          this.shot(this.profile.acceleration, attack ? .065 + load * .02 : .12,
+            attack ? attackRate : 1, 'engine', attack?.guard ?? 1.2,
+            attack ? { retrigger: true, fade: attack.fade, duration: attack.duration,
+              offset: .06 + rpm * .9 } : {});
+        }
+        if (this.profile.release && !throttle && this.lastThrottle && t.fuel > 0) {
+          // Always cancel the attack on lift, even if a duplicate release is gated.
+          this.fadeVoice(this.voices.get('engine'), attack?.fade);
+          this.shot(this.profile.release, attack ? .075 : .14,
+            attack ? attackRate : 1, 'engine', attack?.guard ?? .8,
+            attack ? { retrigger: true, fade: attack.fade } : {});
+        }
         this.lastThrottle = throttle;
+      }
+    }
+
+    updateTwoLoopEngine(t, seconds) {
+      if (!this.gate) return;
+      const now = this.owner.context.currentTime;
+      const throttle = t.fuel > 0 && (t.gas || t.reverse);
+      const road = clamp(t.speed / t.maxRoadSpeed);
+      const wheel = clamp(t.wheelSpeed / t.maxWheelSpeed);
+      const load = clamp(t.load);
+      const rpm = clamp(road * .7 + wheel * .3 + (throttle ? load * .12 : 0));
+      const blend = clamp(rpm * 2 + (throttle ? .18 : 0));
+      const twoSpeed = this.profile.motorType === 'two-speed';
+      const idleBlend = clamp(rpm / .16 + (throttle ? .18 : 0));
+      const driveBlend = clamp((rpm - .18) / .45);
+      const weights = twoSpeed
+        ? [Math.cos(idleBlend * Math.PI / 2),
+          Math.sin(idleBlend * Math.PI / 2) * Math.cos(driveBlend * Math.PI / 2),
+          Math.sin(idleBlend * Math.PI / 2) * Math.sin(driveBlend * Math.PI / 2)]
+        : [Math.cos(blend * Math.PI / 2), Math.sin(blend * Math.PI / 2)];
+      smooth(this.power.gain, t.fuel > 0 ? 1 : 0, now, .04);
+      this.profile.loops.forEach((id, i) => {
+        const node = this.nodes.get(id);
+        const volume = i === 0 ? (this.profile.mix?.idle ?? .14)
+          : (twoSpeed && i === 1 ? this.profile.mix.low : (this.profile.mix?.drive ?? .16))
+            + (throttle ? .02 + load * .02 : 0);
+        smooth(node.gain.gain, weights[i] * volume * this.data.get(id).gain, now, .05);
+        smooth(node.source.playbackRate, i === 0 ? .98 + rpm * .04
+          : twoSpeed ? .94 + rpm * .14 + load * .02 : .9 + rpm * .24 + load * .02, now, .1);
+      });
+      // Digital gas/reverse is full throttle. Only a new press triggers an attack;
+      // sustained input stays on the loops, and rapid tapping is cooldown-limited.
+      if (throttle && !this.lastThrottle) {
+        this.shot(this.profile.acceleration, this.profile.mix?.acceleration ?? .085, .96 + rpm * .12, 'engine', .9,
+          { retrigger: true, fade: .03 });
+      }
+      const brake = !!t.brake && road > .06;
+      const lift = !throttle && this.lastThrottle;
+      const meaningfulLift = lift && t.grounded && road > .12 && this.throttleHeld >= .2;
+      if (lift || t.fuel <= 0) this.fadeVoice(this.voices.get('engine'), .03);
+      if (t.fuel > 0 && (brake && !this.lastBrake || meaningfulLift)) {
+        this.shot(this.profile.release, this.profile.mix?.release ?? .075, .96 + rpm * .1, 'engine', .65,
+          { retrigger: true, fade: .03 });
+      }
+      this.throttleHeld = throttle ? (this.throttleHeld || 0) + seconds : 0;
+      this.lastThrottle = throttle;
+      this.lastBrake = brake;
+    }
+
+    updateElectric(t) {
+      if (!this.gate) return;
+      const now = this.owner.context.currentTime;
+      const throttle = t.fuel > 0 && (t.gas || t.reverse);
+      const brake = !!t.brake;
+      const speed = clamp(t.speed / t.maxRoadSpeed);
+      const load = clamp(t.load);
+      const rpm = clamp(speed * .78 + clamp(t.wheelSpeed / t.maxWheelSpeed) * .22);
+      const blend = clamp(speed * 2.5 + (throttle ? .25 : 0));
+      const weights = [Math.cos(blend * Math.PI / 2), Math.sin(blend * Math.PI / 2)];
+      smooth(this.power.gain, t.fuel > 0 ? 1 : 0, now, .025);
+      this.profile.loops.forEach((id, i) => {
+        const node = this.nodes.get(id);
+        const volume = i === 0 ? .05 : .12 + speed * .035 + (throttle ? .02 : 0);
+        smooth(node.gain.gain, weights[i] * volume * this.data.get(id).gain, now, .055);
+        smooth(node.source.playbackRate, i === 0 ? 1 : .92 + rpm * .26 + load * .025, now, .1);
+      });
+      const rate = clamp(.9 + rpm * .30 + load * .05, .9, 1.25);
+      const current = this.voices.get('engine');
+      if (current?.id === this.profile.acceleration) smooth(current.source.playbackRate, rate, now, .035);
+      if (t.fuel <= 0) this.fadeVoice(current);
+      if (throttle && !this.lastThrottle) {
+        this.shot(this.profile.acceleration, .075 + load * .015, rate, 'engine', .08,
+          { retrigger: true, fade: .025, duration: .35, offset: .06 + rpm * .8 });
+      }
+      if ((!throttle && this.lastThrottle || brake && !this.lastBrake) && t.fuel > 0) {
+        this.fadeVoice(this.voices.get('engine'));
+        this.shot(this.profile.release, .085, .95 + rpm * .2, 'engine', .08,
+          { retrigger: true, fade: .025 });
+      }
+      this.lastThrottle = throttle;
+      this.lastBrake = brake;
+      this.updateThruster(t.fuel > 0 && t.airborne ? clamp(t.thrustStrength || 0) : 0);
+    }
+
+    updateThruster(strength) {
+      const id = this.profile.thruster, ctx = this.owner.context;
+      let node = this.nodes.get(id);
+      if (strength > 0) {
+        clearTimeout(this.thrusterStopTimer);
+        this.thrusterStopTimer = null;
+        if (!node) {
+          const asset = this.data.get(id);
+          const source = ctx.createBufferSource(), gain = ctx.createGain();
+          source.buffer = asset.buffer; source.loop = true; gain.gain.value = 0;
+          source.connect(gain); gain.connect(this.power);
+          node = { source, gain }; this.nodes.set(id, node);
+          source.onended = () => {
+            source.disconnect(); gain.disconnect();
+            if (this.nodes.get(id) === node) this.nodes.delete(id);
+          };
+          source.start();
+        }
+        smooth(node.gain.gain, .16 * Math.sqrt(strength) * this.data.get(id).gain, ctx.currentTime, .025);
+        smooth(node.source.playbackRate, .95 + strength * .12, ctx.currentTime, .05);
+      } else if (node && !this.thrusterStopTimer) {
+        smooth(node.gain.gain, 0, ctx.currentTime, .012);
+        // Reuse the same voice if thrust returns during its short fade.
+        this.thrusterStopTimer = setTimeout(() => {
+          this.thrusterStopTimer = null;
+          node.source.stop(); node.source.disconnect(); node.gain.disconnect();
+          if (this.nodes.get(id) === node) this.nodes.delete(id);
+        }, 80);
       }
     }
 
     stop() {
       if (!this.active) return;
+      this.owner.stopTutorialStepSound();
       this.active = false;
+      clearTimeout(this.thrusterStopTimer);
       clearTimeout(this.suspendTimer);
       const ctx = this.owner.context;
       if (this.gate) {
         const tail = ctx.state === 'running' ? .09 : 0;
         smooth(this.gate.gain, 0, ctx.currentTime, .012);
-        for (const { source } of [...this.nodes.values(), ...this.voices.values()]) source.stop(ctx.currentTime + tail);
+        for (const { source } of [...this.nodes.values(), ...this.voices.values(), ...this.retiringVoices]) source.stop(ctx.currentTime + tail);
         this.owner.nextStart = ctx.currentTime + tail;
         // Disconnect even if the browser suspends before the scheduled stops.
         setTimeout(() => {
-          for (const { source, gain } of [...this.nodes.values(), ...this.voices.values()]) {
+          for (const { source, gain } of [...this.nodes.values(), ...this.voices.values(), ...this.retiringVoices]) {
             source.disconnect(); gain.disconnect();
           }
-          this.nodes.clear(); this.voices.clear();
+          this.nodes.clear(); this.voices.clear(); this.retiringVoices.clear();
           this.power.disconnect(); this.effects.disconnect(); this.gate.disconnect();
         }, 120);
       }
@@ -180,7 +391,34 @@
   }
 
   const VehicleAudio = {
-    profiles, context: null, cache: new Map(), session: null, gamePaused: false,
+    version: AUDIO_VERSION, profiles, context: null, cache: new Map(), session: null, gamePaused: false,
+    playTutorialStepSound() {
+      const ctx=this.context;
+      const eligible=()=>this.session?.active&&this.session.mode==='gameplay'&&!this.session.blocked;
+      if(!ctx||!this.master||ctx.state==='closed'||!eligible())return false;
+      this.stopTutorialStepSound();
+      const request=this.tutorialCueRequest;
+      const play=()=>{if(this.tutorialCueRequest===request&&this.context===ctx&&ctx.state==='running'&&eligible())this.tutorialCue=createTutorialStepCue(this);};
+      // Pause/Resume can finish the last lesson before resume's promise settles.
+      // Play then, but cancel pending sound if the scene pauses/stops meanwhile.
+      if(ctx.state==='running')play();else ctx.resume().then(play).catch(()=>{});
+      return true;
+    },
+    stopTutorialStepSound() {
+      this.tutorialCueRequest=(this.tutorialCueRequest||0)+1;
+      const cue=this.tutorialCue,ctx=this.context;this.tutorialCue=null;
+      if(!cue||!ctx)return;
+      const now=ctx.currentTime,tail=ctx.state==='running'?.008:0;
+      const param=cue.gain.gain;
+      if(param.cancelAndHoldAtTime)param.cancelAndHoldAtTime(now);
+      else{const value=param.value;param.cancelScheduledValues(now);param.setValueAtTime(value,now);}
+      param.linearRampToValueAtTime(0,now+tail);
+      for(const voice of cue.voices){
+        voice.source.stop(now+tail);
+        if(!tail){voice.source.disconnect();voice.gain.disconnect();}
+      }
+      if(!tail){cue.voices.clear();cue.gain.disconnect();}
+    },
     unlock(vehicleId) {
       if (!profiles[vehicleId]) return;
       const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -219,8 +457,9 @@
           for (const role of ['acceleration', 'release', 'preview']) {
             profile[role] = profile.roles[role] ? find(profile.roles[role], false) : null;
           }
+          profile.thruster = profile.roles.thruster ? find(profile.roles.thruster, true) : null;
           const ids = mode === 'preview' ? [profile.preview]
-            : [...profile.loops, profile.acceleration, profile.release].filter(Boolean);
+            : [...profile.loops, profile.acceleration, profile.release, profile.thruster].filter(Boolean);
           return new Map(await Promise.all(ids.map(async id => {
             const asset = manifest.assets.find(a => a.id === id);
             if (!asset) throw new Error(`Missing supplied asset: ${id}`);
@@ -229,7 +468,7 @@
               if (!asset[format]) continue;
               try {
                 const url = new URL(asset[format], base);
-                url.searchParams.set('v', 'reference-v2');
+                url.searchParams.set('v', profile.version || AUDIO_VERSION);
                 const response = await fetch(url);
                 if (!response.ok) throw new Error(`Missing audio: ${asset[format]}`);
                 buffer = await this.context.decodeAudioData(await response.arrayBuffer());
@@ -253,12 +492,18 @@
     },
     preview(vehicleId) {
       this.stopPreview();
-      if (!profiles[vehicleId]) return null;
+      if (!profiles[vehicleId]?.roles.preview) return null;
       this.unlock(vehicleId);
       return this.start(vehicleId, 'preview');
     },
-    stopPreview() { if (this.session?.mode === 'preview') this.session.stop(); },
-    setGamePaused(paused) { this.gamePaused = paused; this.session?.syncPause(); }
+    stopPreview() {
+      if(this.session?.mode!=='preview')return;
+      // Garage boundaries are silent immediately, including an already-playing
+      // demo. Gameplay sessions keep their existing fade/stop behavior.
+      this.session.gate?.disconnect();
+      this.session.stop();
+    },
+    setGamePaused(paused) { this.gamePaused = paused;if(paused)this.stopTutorialStepSound();this.session?.syncPause(); }
   };
   // Gesture retries cover interrupted iOS audio and mobile Retry without loading
   // or playing any profile for an unconfigured vehicle.

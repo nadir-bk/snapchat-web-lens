@@ -1,8 +1,9 @@
 import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
 const src=fs.readFileSync('index.html','utf8'),start=src.indexOf('    const HighScore ='),end=src.indexOf('    class VehicleFactory');
+const scoreKey=src.slice(start,end).match(/key: '([^']+)'/)[1];
 const tick=()=>new Promise(r=>setImmediate(r));
 function setup(local='0',remote=0,{brokenLocal=false,brokenCloud=false}={}){
- const data=new Map([['summitSprint.highScore.v1',local]]),writes=[];let active=0,maxActive=0;
+ const data=new Map([[scoreKey,local]]),writes=[];let active=0,maxActive=0;
  const api={isSupported:k=>k==='storage',storage:{get:async()=>({found:true,value:remote}),set:async(k,v)=>{active++;maxActive=Math.max(maxActive,active);await tick();writes.push({k,v});active--;if(brokenCloud)throw Error('offline');}}};
  const localStorage={getItem:k=>{if(brokenLocal)throw Error();return data.get(k)},setItem:(k,v)=>{if(brokenLocal)throw Error();data.set(k,v)}};
  const {score,bridge}=vm.runInNewContext('(()=>{'+src.slice(start,end)+'return {score:HighScore,bridge:new SnapBridge()};})()',{window:{snapchat:api},localStorage,setTimeout,clearTimeout,console});bridge.ready=true;

@@ -1,0 +1,101 @@
+{
+  "title": "Tesla \u00b7 softer electric preview",
+  "revision": "Soft tone and dedicated idle, 2026-10-21",
+  "origin": "Original oscillator and shaped-excitation synthesis. No manufacturer recordings, reference samples, speech or music.",
+  "sample_rate": 48000,
+  "wav_format": "24-bit PCM mono",
+  "ogg_format": "Ogg Vorbis quality 0.8",
+  "assets": [
+    {
+      "id": "idle_ready_loop",
+      "vehicle": "Tesla \u00b7 Electric Roadster",
+      "purpose": "idle ready loop",
+      "duration": 3.0,
+      "loop": true,
+      "wav": "audio/idle_ready_loop.wav",
+      "ogg": "audio/idle_ready_loop.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "character": "Soft revision: rounded low-mid motor hum and gentle airflow, with no piercing high-frequency whine. Separate quiet powered-ready idle.",
+      "recommended_usage": "New soft idle: quiet powered-ready hum and gentle cooling airflow. Use at rest; crossfade out as the vehicle moves."
+    },
+    {
+      "id": "low_mid_motor_loop",
+      "vehicle": "Tesla \u00b7 Electric Roadster",
+      "purpose": "low mid motor loop",
+      "duration": 3.0,
+      "loop": true,
+      "wav": "audio/low_mid_motor_loop.wav",
+      "ogg": "audio/low_mid_motor_loop.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "character": "Soft revision: rounded low-mid motor hum and gentle airflow, with no piercing high-frequency whine. Separate quiet powered-ready idle.",
+      "recommended_usage": "Soft low/mid-speed motor and airflow. Crossfade with idle/high by speed over 120\u2013200 ms."
+    },
+    {
+      "id": "high_speed_motor_loop",
+      "vehicle": "Tesla \u00b7 Electric Roadster",
+      "purpose": "high speed motor loop",
+      "duration": 3.0,
+      "loop": true,
+      "wav": "audio/high_speed_motor_loop.wav",
+      "ogg": "audio/high_speed_motor_loop.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "character": "Soft revision: rounded low-mid motor hum and gentle airflow, with no piercing high-frequency whine. Separate quiet powered-ready idle.",
+      "recommended_usage": "Soft higher-speed motor layer with restrained pitch and rounded overtones. Blend by speed."
+    },
+    {
+      "id": "electric_acceleration",
+      "vehicle": "Tesla \u00b7 Electric Roadster",
+      "purpose": "electric acceleration",
+      "duration": 1.8,
+      "loop": false,
+      "wav": "audio/electric_acceleration.wav",
+      "ogg": "audio/electric_acceleration.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "character": "Soft revision: rounded low-mid motor hum and gentle airflow, with no piercing high-frequency whine. Separate quiet powered-ready idle.",
+      "recommended_usage": "Gentle rising motor/air gesture on acceleration; no sharp inverter whistle."
+    },
+    {
+      "id": "regenerative_braking",
+      "vehicle": "Tesla \u00b7 Electric Roadster",
+      "purpose": "regenerative braking",
+      "duration": 1.05,
+      "loop": false,
+      "wav": "audio/regenerative_braking.wav",
+      "ogg": "audio/regenerative_braking.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "character": "Soft revision: rounded low-mid motor hum and gentle airflow, with no piercing high-frequency whine. Separate quiet powered-ready idle.",
+      "recommended_usage": "Soft descending glide on lift or braking; blend back to the new idle hum."
+    },
+    {
+      "id": "blue_thruster_loop",
+      "vehicle": "Tesla \u00b7 Electric Roadster",
+      "purpose": "blue thruster loop",
+      "duration": 3.0,
+      "loop": true,
+      "wav": "audio/blue_thruster_loop.wav",
+      "ogg": "audio/blue_thruster_loop.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "character": "Soft revision: rounded low-mid motor hum and gentle airflow, with no piercing high-frequency whine. Separate quiet powered-ready idle.",
+      "recommended_usage": "Soft fictional boost airflow, without the former high-pitched carrier. Fade in/out over 100 ms."
+    },
+    {
+      "id": "driving_demo",
+      "vehicle": "Tesla \u00b7 Electric Roadster",
+      "purpose": "driving demo",
+      "duration": 12.0,
+      "loop": false,
+      "wav": "audio/driving_demo.wav",
+      "ogg": "audio/driving_demo.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "character": "Soft revision: rounded low-mid motor hum and gentle airflow, with no piercing high-frequency whine. Separate quiet powered-ready idle.",
+      "recommended_usage": "Updated soft demo: dedicated idle, gentle acceleration, rounded cruise, quiet boost and deceleration back to idle."
+    }
+  ]
+}

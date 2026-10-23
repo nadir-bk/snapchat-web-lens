@@ -1,0 +1,183 @@
+{
+  "checks": [
+    {
+      "name": "Trusted touch unlocks Garage demo only",
+      "pass": true
+    },
+    {
+      "name": "Gameplay loads only four Hot Rod assets and two loops",
+      "pass": true
+    },
+    {
+      "name": "Actual gas input starts acceleration",
+      "pass": true
+    },
+    {
+      "name": "Rapid presses are cooldown-limited and do not stack",
+      "pass": true,
+      "detail": {
+        "attacks": 1,
+        "voices": 0,
+        "tails": 0
+      }
+    },
+    {
+      "name": "New significant press after cooldown responds",
+      "pass": true
+    },
+    {
+      "name": "Meaningful braking replaces acceleration with brake",
+      "pass": true
+    },
+    {
+      "name": "Stationary brake does not trigger",
+      "pass": true
+    },
+    {
+      "name": "Meaningful throttle lift plays deceleration",
+      "pass": true
+    },
+    {
+      "name": "Idle/driving crossfade and modest high-speed pitch",
+      "pass": true,
+      "detail": [
+        [
+          {
+            "gain": 0.13996464014053345,
+            "rate": 0.9803044199943542
+          },
+          {
+            "gain": 0.0000784133153501898,
+            "rate": 0.9135237336158752
+          }
+        ],
+        [
+          {
+            "gain": 0.06870494782924652,
+            "rate": 0.9896060824394226
+          },
+          {
+            "gain": 0.16720591485500336,
+            "rate": 0.9696272015571594
+          }
+        ],
+        [
+          {
+            "gain": 0.00005131555735715665,
+            "rate": 1.0158816576004028
+          },
+          {
+            "gain": 0.1919812113046646,
+            "rate": 1.1272902488708496
+          }
+        ]
+      ]
+    },
+    {
+      "name": "Sustained throttle retains loop sources and ends transient",
+      "pass": true
+    },
+    {
+      "name": "Shared master mute/volume governs Hot Rod",
+      "pass": true,
+      "detail": {
+        "normal": 0.022813571617007256,
+        "muted": 0,
+        "half": 0.011879381723701954
+      }
+    },
+    {
+      "name": "Zero fuel fades powered sound",
+      "pass": true
+    },
+    {
+      "name": "Pause suspends audio",
+      "pass": true
+    },
+    {
+      "name": "Gesture resume retains loops",
+      "pass": true
+    },
+    {
+      "name": "Background visibility handler suspends audio",
+      "pass": true
+    },
+    {
+      "name": "Restart 0 cleans old sources",
+      "pass": true
+    },
+    {
+      "name": "Restart 1 cleans old sources",
+      "pass": true
+    },
+    {
+      "name": "Restart 2 cleans old sources",
+      "pass": true
+    },
+    {
+      "name": "Game Over stops session",
+      "pass": true
+    },
+    {
+      "name": "Garage switch to trail clears previous playback",
+      "pass": true
+    },
+    {
+      "name": "Gameplay isolation for trail",
+      "pass": true
+    },
+    {
+      "name": "Garage switch to electric clears previous playback",
+      "pass": true
+    },
+    {
+      "name": "Gameplay isolation for electric",
+      "pass": true
+    },
+    {
+      "name": "Garage switch to orange clears previous playback",
+      "pass": true
+    },
+    {
+      "name": "Gameplay isolation for orange",
+      "pass": true
+    },
+    {
+      "name": "Garage switch to pink clears previous playback",
+      "pass": true
+    },
+    {
+      "name": "Gameplay isolation for pink",
+      "pass": true
+    },
+    {
+      "name": "Garage switch to hotrod clears previous playback",
+      "pass": true
+    },
+    {
+      "name": "Gameplay isolation for hotrod",
+      "pass": true
+    },
+    {
+      "name": "Home clears preview",
+      "pass": true
+    },
+    {
+      "name": "OGG failure falls back to supplied WAV",
+      "pass": true,
+      "detail": [
+        "http://127.0.0.1:4178/assets/audio/golden-hot-rod/hotrod-v1/audio/driving_demo.wav?v=hotrod-v1",
+        "http://127.0.0.1:4178/assets/audio/golden-hot-rod/hotrod-v1/audio/idle_loop.wav?v=hotrod-v1",
+        "http://127.0.0.1:4178/assets/audio/golden-hot-rod/hotrod-v1/audio/low_mid_loop.wav?v=hotrod-v1",
+        "http://127.0.0.1:4178/assets/audio/golden-hot-rod/hotrod-v1/audio/acceleration.wav?v=hotrod-v1",
+        "http://127.0.0.1:4178/assets/audio/golden-hot-rod/hotrod-v1/audio/brake.wav?v=hotrod-v1"
+      ]
+    },
+    {
+      "name": "No browser errors",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "errors": []
+}

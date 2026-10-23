@@ -1,0 +1,13 @@
+filename,vehicle,purpose,duration,loop,loop_start_seconds,loop_end_seconds,loop_start_sample,loop_end_sample,recommended_volume_gain,recommended_usage
+audio/gtr_idle_loop.wav,GTR Racer,gtr idle loop,3.0,True,0.0,3.0,0,144000,0.55,Deep steady performance idle. Crossfade into the low layer over 120–200 ms.
+audio/gtr_idle_loop.ogg,GTR Racer,gtr idle loop,3.0,True,0.0,3.0,0,144000,0.55,Deep steady performance idle. Crossfade into the low layer over 120–200 ms.
+audio/gtr_low_loop.wav,GTR Racer,gtr low loop,3.0,True,0.0,3.0,0,144000,0.62,"Lower-speed driving layer, distinct from idle. Crossfade with the existing low/mid loop over 120–200 ms as speed and load rise."
+audio/gtr_low_loop.ogg,GTR Racer,gtr low loop,3.0,True,0.0,3.0,0,144000,0.62,"Lower-speed driving layer, distinct from idle. Crossfade with the existing low/mid loop over 120–200 ms as speed and load rise."
+audio/gtr_low_mid_loop.wav,GTR Racer,gtr low mid loop,3.0,True,0.0,3.0,0,144000,0.72,Existing low/mid driving layer for stronger load and all faster driving. Crossfade from the low layer; no high-speed layer.
+audio/gtr_low_mid_loop.ogg,GTR Racer,gtr low mid loop,3.0,True,0.0,3.0,0,144000,0.72,Existing low/mid driving layer for stronger load and all faster driving. Crossfade from the low layer; no high-speed layer.
+audio/gtr_acceleration.wav,GTR Racer,gtr acceleration,1.65,False,,,,,0.65,Immediate throttle surge on significant acceleration. Rate-limit one-shots and blend under the RPM loops.
+audio/gtr_acceleration.ogg,GTR Racer,gtr acceleration,1.65,False,,,,,0.65,Immediate throttle surge on significant acceleration. Rate-limit one-shots and blend under the RPM loops.
+audio/gtr_deceleration.wav,GTR Racer,gtr deceleration,1.1,False,,,,,0.55,"Natural throttle-release and engine-braking tail, with a subtle turbo pressure vent. Blend back to idle; no tire sounds."
+audio/gtr_deceleration.ogg,GTR Racer,gtr deceleration,1.1,False,,,,,0.55,"Natural throttle-release and engine-braking tail, with a subtle turbo pressure vent. Blend back to idle; no tire sounds."
+audio/gtr_driving_demo.wav,GTR Racer,gtr driving demo,12.0,False,,,,,0.75,"Audition only: 12 seconds of idle, low-speed driving, loaded low/mid cruise and natural deceleration. No hard gear shifts."
+audio/gtr_driving_demo.ogg,GTR Racer,gtr driving demo,12.0,False,,,,,0.75,"Audition only: 12 seconds of idle, low-speed driving, loaded low/mid cruise and natural deceleration. No hard gear shifts."

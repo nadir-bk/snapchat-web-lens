@@ -1,0 +1,15 @@
+filename,vehicle,purpose,duration,loop,recommended_usage
+audio/idle_ready_loop.wav,Tesla · Electric Roadster,idle ready loop,3.0,True,New soft idle: quiet powered-ready hum and gentle cooling airflow. Use at rest; crossfade out as the vehicle moves.
+audio/idle_ready_loop.ogg,Tesla · Electric Roadster,idle ready loop,3.0,True,New soft idle: quiet powered-ready hum and gentle cooling airflow. Use at rest; crossfade out as the vehicle moves.
+audio/low_mid_motor_loop.wav,Tesla · Electric Roadster,low mid motor loop,3.0,True,Soft low/mid-speed motor and airflow. Crossfade with idle/high by speed over 120–200 ms.
+audio/low_mid_motor_loop.ogg,Tesla · Electric Roadster,low mid motor loop,3.0,True,Soft low/mid-speed motor and airflow. Crossfade with idle/high by speed over 120–200 ms.
+audio/high_speed_motor_loop.wav,Tesla · Electric Roadster,high speed motor loop,3.0,True,Soft higher-speed motor layer with restrained pitch and rounded overtones. Blend by speed.
+audio/high_speed_motor_loop.ogg,Tesla · Electric Roadster,high speed motor loop,3.0,True,Soft higher-speed motor layer with restrained pitch and rounded overtones. Blend by speed.
+audio/electric_acceleration.wav,Tesla · Electric Roadster,electric acceleration,1.8,False,Gentle rising motor/air gesture on acceleration; no sharp inverter whistle.
+audio/electric_acceleration.ogg,Tesla · Electric Roadster,electric acceleration,1.8,False,Gentle rising motor/air gesture on acceleration; no sharp inverter whistle.
+audio/regenerative_braking.wav,Tesla · Electric Roadster,regenerative braking,1.05,False,Soft descending glide on lift or braking; blend back to the new idle hum.
+audio/regenerative_braking.ogg,Tesla · Electric Roadster,regenerative braking,1.05,False,Soft descending glide on lift or braking; blend back to the new idle hum.
+audio/blue_thruster_loop.wav,Tesla · Electric Roadster,blue thruster loop,3.0,True,"Soft fictional boost airflow, without the former high-pitched carrier. Fade in/out over 100 ms."
+audio/blue_thruster_loop.ogg,Tesla · Electric Roadster,blue thruster loop,3.0,True,"Soft fictional boost airflow, without the former high-pitched carrier. Fade in/out over 100 ms."
+audio/driving_demo.wav,Tesla · Electric Roadster,driving demo,12.0,False,"Updated soft demo: dedicated idle, gentle acceleration, rounded cruise, quiet boost and deceleration back to idle."
+audio/driving_demo.ogg,Tesla · Electric Roadster,driving demo,12.0,False,"Updated soft demo: dedicated idle, gentle acceleration, rounded cruise, quiet boost and deceleration back to idle."
