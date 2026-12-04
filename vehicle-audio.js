@@ -8,7 +8,8 @@
       version: 'gtr-two-speed-v2',
       manifest: './assets/audio/gtr-racer/gtr-v1/manifest.json?v=gtr-two-speed-v2',
       motorType: 'two-speed',
-      // Pack recommendations scaled down for the game's shared master mix.
+      volume: .8,
+      // Relative idle/drive/transition balance; calibrated buffers feed the bus.
       mix: { idle: .165, low: .17, drive: .196, acceleration: .104, release: .088 },
       roles: {
         loops: ['gtr idle loop', 'gtr low loop', 'gtr low mid loop'],
@@ -20,6 +21,9 @@
     pink: sharedGtrProfile,
     hotrod: {
       version: 'hotrod-v1',
+      volume: 1.1,
+      mix: { idle: .165 },
+      roleTrim: { acceleration: 1.4 },
       manifest: './assets/audio/golden-hot-rod/hotrod-v1/manifest.json?v=hotrod-v1',
       motorType: 'hotrod',
       roles: {
@@ -29,6 +33,9 @@
     },
     electric: {
       version: 'electric-v1',
+      volume: 1,
+      mix: { idle: .12, drive: .08, speedLift: .02, throttleLift: .008 },
+      roleTrim: { acceleration: 1, release: .65 },
       manifest: './assets/audio/electric-roadster/electric-v1/manifest.json?v=electric-v1',
       motorType: 'electric',
       roles: {
@@ -38,6 +45,8 @@
       }
     },
     trail: {
+      volume: 1.25,
+      roleTrim: { acceleration: 2 },
       manifest: `./assets/audio/trail-scout/reference-v2/manifest.json?v=${AUDIO_VERSION}`,
       throttleAttack: { guard: .08, fade: .025, duration: .32 },
       roles: {
@@ -53,11 +62,25 @@
     param.setTargetAtTime(value, time, seconds);
   };
 
+  // Calibrate decoded originals once per cached profile. This changes gain,
+  // never the samples, loops, playback rate, envelopes or trigger timings.
+  function calibratedAsset(asset, buffer, role) {
+    let energy=0, peak=0, samples=0;
+    for(let channel=0;channel<buffer.numberOfChannels;channel++){
+      const data=buffer.getChannelData(channel);samples+=data.length;
+      for(let i=0;i<data.length;i++){const v=data[i];energy+=v*v;peak=Math.max(peak,Math.abs(v));}
+    }
+    const rms=Math.sqrt(energy/Math.max(1,samples));
+    const target=role==='thruster'?.11:role==='loop'?.20:.28;
+    const trim=rms>1e-5?Math.min(target/rms,8,.90/Math.max(peak,1e-5)):0;
+    return {...asset,buffer,gain:(asset.gain??1)*trim,rawRms:rms,rawPeak:peak,mixRole:role};
+  }
+
   // Original "Summit Spark": three rounded ascending plinks, with tiny pitch
   // scoops and soft tails. Synthesized locally: no downloaded/copied sound asset.
   function createTutorialStepCue(owner) {
     const ctx=owner.context,now=ctx.currentTime,cue={gain:ctx.createGain(),voices:new Set()};
-    cue.gain.gain.value=1;cue.gain.connect(owner.master);
+    cue.gain.gain.value=1;cue.gain.connect(owner.cueBus);
     for(const [frequency,delay,duration,level] of [[1046.5,0,.12,.105],[1396.91,.06,.13,.085],[1864.66,.12,.18,.075]]){
       const source=ctx.createOscillator(),gain=ctx.createGain(),at=now+delay;
       source.type='sine';source.frequency.setValueAtTime(frequency*1.025,at);
@@ -97,7 +120,7 @@
         this.power = ctx.createGain(); this.power.gain.value = 0;
         this.effects = ctx.createGain(); this.effects.gain.value = 1;
         this.power.connect(this.gate); this.effects.connect(this.gate);
-        this.gate.connect(owner.master);
+        this.gate.connect(owner.vehicleBus);
         // Exactly one long-lived source per loop, including at idle/zero fuel.
         // Start them on one clock; use the entire decoded buffer per the manifest.
         const when = Math.max(ctx.currentTime, owner.nextStart || 0);
@@ -130,7 +153,9 @@
       if(this.blocked)this.owner.stopTutorialStepSound();
       const ctx = this.owner.context;
       if (!this.active || !ctx || !this.gate) return;
-      smooth(this.gate.gain, this.blocked ? 0 : 1, ctx.currentTime, .012);
+      // Per-vehicle output trim balances the supplied sounds without changing
+      // their crossfades, pitch, throttle response or the shared mute/master.
+      smooth(this.gate.gain, this.blocked ? 0 : (this.profile.volume ?? 1), ctx.currentTime, .012);
       if (this.blocked) {
         // Freeze buffer positions after the fade, so resume continues each loop.
         this.suspendTimer = setTimeout(() => {
@@ -178,7 +203,9 @@
       const duration = options.duration === undefined
         ? (source.buffer.duration - offset) / source.playbackRate.value
         : Math.min(options.duration, (source.buffer.duration - offset) / 1.25);
-      const level = clamp(volume, 0, .25) * asset.gain;
+      // The asset calibration and mix limiter provide headroom, not an
+      // arbitrary low cap that would prevent future balanced one-shot levels.
+      const level = clamp(volume, 0, 1) * asset.gain;
       gain.gain.setValueAtTime(0, now);
       gain.gain.linearRampToValueAtTime(level, now + .008);
       if (options.duration !== undefined) {
@@ -312,7 +339,9 @@
       smooth(this.power.gain, t.fuel > 0 ? 1 : 0, now, .025);
       this.profile.loops.forEach((id, i) => {
         const node = this.nodes.get(id);
-        const volume = i === 0 ? .05 : .12 + speed * .035 + (throttle ? .02 : 0);
+        const volume = i === 0 ? (this.profile.mix?.idle ?? .05)
+          : (this.profile.mix?.drive ?? .12) + speed * (this.profile.mix?.speedLift ?? .035)
+            + (throttle ? (this.profile.mix?.throttleLift ?? .02) : 0);
         smooth(node.gain.gain, weights[i] * volume * this.data.get(id).gain, now, .055);
         smooth(node.source.playbackRate, i === 0 ? 1 : .92 + rpm * .26 + load * .025, now, .1);
       });
@@ -392,6 +421,31 @@
 
   const VehicleAudio = {
     version: AUDIO_VERSION, profiles, context: null, cache: new Map(), session: null, gamePaused: false,
+    configureMix() {
+      const ctx=this.context;
+      this.master=ctx.createGain();this.master.gain.value=1;
+      this.vehicleBus=ctx.createGain();this.vehicleBus.gain.value=1.8;
+      this.cueBus=ctx.createGain();this.cueBus.gain.value=2.5;
+      this.vehicleBus.connect(this.master);this.cueBus.connect(this.master);
+      const compressor=this.compressor=ctx.createDynamicsCompressor();
+      compressor.threshold.value=-14;compressor.knee.value=10;compressor.ratio.value=1.5;
+      compressor.attack.value=.015;compressor.release.value=.15;
+      const makeup=this.makeup=ctx.createGain();makeup.gain.value=1.1;
+      const limiter=this.limiter=ctx.createDynamicsCompressor();
+      limiter.threshold.value=-2;limiter.knee.value=0;limiter.ratio.value=20;
+      limiter.attack.value=.001;limiter.release.value=.06;
+      // Native compressors are not brick walls. A normally inactive soft safety
+      // ceiling catches exceptional overlapping peaks below -1 dBFS, including
+      // oversampling/reconstruction margin. Below .74 it is exactly linear.
+      const ceiling=this.output=ctx.createWaveShaper(),curve=new Float32Array(65537);
+      for(let i=0;i<curve.length;i++){
+        const x=i*2/(curve.length-1)-1,a=Math.abs(x);
+        curve[i]=a<=.74?x:Math.sign(x)*(.74+.12*Math.tanh((a-.74)/.12));
+      }
+      ceiling.curve=curve;ceiling.oversample='4x';
+      this.master.connect(compressor);compressor.connect(makeup);
+      makeup.connect(limiter);limiter.connect(ceiling);ceiling.connect(ctx.destination);
+    },
     playTutorialStepSound() {
       const ctx=this.context;
       const eligible=()=>this.session?.active&&this.session.mode==='gameplay'&&!this.session.blocked;
@@ -425,11 +479,7 @@
       if (!AudioContext) return;
       if (!this.context) {
         this.context = new AudioContext();
-        this.master = this.context.createGain(); this.master.gain.value = .65;
-        const limiter = this.context.createDynamicsCompressor();
-        limiter.threshold.value = -8; limiter.knee.value = 6; limiter.ratio.value = 8;
-        limiter.attack.value = .005; limiter.release.value = .12;
-        this.master.connect(limiter); limiter.connect(this.context.destination);
+        this.configureMix();
       }
       // Called synchronously in Play/touch/key handlers, before any fetch awaits.
       this.resume();
@@ -455,7 +505,10 @@
           };
           profile.loops = profile.roles.loops.map(purpose => find(purpose, true));
           for (const role of ['acceleration', 'release', 'preview']) {
-            profile[role] = profile.roles[role] ? find(profile.roles[role], false) : null;
+            // Audition-only assets need not exist in a gameplay-only distribution.
+            // The development preview still resolves its original role on demand.
+            profile[role] = profile.roles[role] && (role !== 'preview' || mode === 'preview')
+              ? find(profile.roles[role], false) : null;
           }
           profile.thruster = profile.roles.thruster ? find(profile.roles.thruster, true) : null;
           const ids = mode === 'preview' ? [profile.preview]
@@ -476,7 +529,11 @@
               } catch (error) { failure = error; }
             }
             if (!buffer) throw failure || new Error(`No audio supplied: ${id}`);
-            return [id, { ...asset, gain: asset.gain ?? 1, buffer }];
+            const role=id===profile.thruster?'thruster':asset.loop?'loop':
+              id===profile.acceleration?'acceleration':id===profile.release?'release':'transition';
+            const calibrated=calibratedAsset(asset,buffer,role);
+            calibrated.gain*=profile.roleTrim?.[role]??1;
+            return [id,calibrated];
           })));
         })();
         this.cache.set(cacheKey, loading);

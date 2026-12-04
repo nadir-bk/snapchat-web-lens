@@ -2,13 +2,26 @@
 // which Snapchat's standards-compliant Web Lens unpacker requires.
 import { readFile, writeFile, stat } from 'node:fs/promises';
 import { deflateRawSync } from 'node:zlib';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { assertWebLensSafe } from './web-lens-security.mjs';
+
+// Always read THIS project's source, even when invoked from another directory.
+// --output changes only the destination, never the source tree or file content.
+const root = fileURLToPath(new URL('../', import.meta.url));
+const sourcePath = name => resolve(root, name);
+const args = process.argv.slice(2);
+if (args.length && (args.length !== 2 || args[0] !== '--output'))
+  throw new Error('Usage: node tools/pack.mjs [--output <zip-path>]');
+// Explicit production allowlist: no alternate/optimized production-only assets.
 
 const files = [
   'index.html',
   'onboarding.js',
   'live-guide.js',
-  'preview.html',
-  'phaser.min.js',
+  'personal-records.js',
+  'LICENSE',
+  'phaser.web-lens.min.js',
   'snap-api.js',
   'vehicle-audio.js',
   'assets/roadster-body.png',
@@ -22,7 +35,9 @@ const files = [
 // mobile-browser fallback). Only explicitly installed profiles are packaged.
 for (const audioRoot of ['assets/audio/trail-scout/reference-v2', 'assets/audio/electric-roadster/electric-v1', 'assets/audio/golden-hot-rod/hotrod-v1', 'assets/audio/gtr-racer/gtr-v1']) {
   const audioManifestPath = `${audioRoot}/manifest.json`;
-  const audioManifest = JSON.parse(await readFile(audioManifestPath, 'utf8'));
+  const audioManifest = JSON.parse(await readFile(sourcePath(audioManifestPath), 'utf8'));
+  // Runtime manifests are canonical source files. Authoring/demo manifests live
+  // under vehicle-audio-preview; never rewrite a manifest during packaging.
   if (audioRoot.includes('gtr-racer')) {
     const allowed = ['gtr_idle_loop', 'gtr_low_loop', 'gtr_low_mid_loop', 'gtr_acceleration', 'gtr_deceleration'];
     if (audioManifest.assets.length !== allowed.length || new Set(audioManifest.assets.map(a => a.id)).size !== allowed.length ||
@@ -41,7 +56,18 @@ for (const audioRoot of ['assets/audio/trail-scout/reference-v2', 'assets/audio/
     files.push(`${audioRoot}/${name}`);
   }
 }
-const outputName = 'summit-sprint-web-lens.zip';
+const outputName = args.length ? resolve(args[1]) : sourcePath('halloween-sprint-web-lens.zip');
+if (!outputName.toLowerCase().endsWith('.zip')) throw new Error('Output must be a .zip file');
+if (new Set(files).size !== files.length) throw new Error('Duplicate production path');
+if (files.includes('phaser.min.js')) throw new Error('Unsafe upstream Phaser must not be deployed');
+if (files.some(path => /(^|\/)(?:\.git|tools|vehicle-audio-preview)(\/|$)|\.zip$|(?:^|\/)preview\.html$/.test(path)))
+  throw new Error('Development output in production allowlist');
+
+// Reject stale/missing script and artwork references before replacing the ZIP.
+const html = await readFile(sourcePath('index.html'), 'utf8');
+for (const match of html.matchAll(/(?:src\s*=\s*["']|["'])(\.\/[^"'`\s]+\.(?:js|png))(?:\?[^"']*)?["']/g)) {
+  if (!files.includes(match[1].slice(2))) throw new Error(`Unpackaged runtime reference: ${match[1]}`);
+}
 
 function crc32(buffer) {
   let crc = 0xffffffff;
@@ -65,9 +91,10 @@ const centralParts = [];
 let offset = 0;
 
 for (const path of files) {
-  await stat(path);
+  await stat(sourcePath(path));
   const name = Buffer.from(path.replaceAll('\\', '/'));
-  const source = await readFile(path);
+  const source = await readFile(sourcePath(path));
+  assertWebLensSafe(path, source);
   const compressed = deflateRawSync(source, { level: 9 });
   const crc = crc32(source);
   const local = Buffer.concat([
@@ -88,5 +115,10 @@ const end = Buffer.concat([
   u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length),
   u32(central.length), u32(offset), u16(0)
 ]);
-await writeFile(outputName, Buffer.concat([...localParts, central, end]));
-console.log(`Created ${outputName}`);
+const archive = Buffer.concat([...localParts, central, end]);
+if (archive.length >= 8 * 1024 * 1024) throw new Error(`ZIP exceeds 8 MiB: ${archive.length} bytes`);
+await writeFile(outputName, archive);
+console.log(`Source project: ${root}`);
+console.log(`Web Lens capture-API security scan passed for all ${files.length} production files.`);
+console.log(`Created ${outputName}: ${files.length} verbatim source files, ${archive.length} bytes`);
+if (archive.length > 7.5 * 1024 * 1024) console.warn('ZIP is above the preferred 7.5 MiB safety target.');

@@ -23,18 +23,18 @@ window.SummitRunGuide = function ({safeInsets}) {
       }
       // Game-object events precede scene events, including propagation-stopping UI.
       this.objectDown=p=>{this.blockedPointers.add(p.id);this.movementPointers.delete(p.id);};
-      this.pointerDown=p=>{if(!scene.userPaused&&!scene.gameOver&&!scene.orientationBlocked&&!this.blockedPointers.has(p.id))this.movementPointers.add(p.id);};
+      this.pointerDown=p=>{if(!scene.userPaused&&!scene.gameOver&&!this.blockedPointers.has(p.id))this.movementPointers.add(p.id);};
       this.pointerUp=p=>{this.movementPointers.delete(p.id);this.blockedPointers.delete(p.id);};
       scene.input.on('gameobjectdown',this.objectDown);scene.input.on('pointerdown',this.pointerDown);
       scene.input.on('pointerup',this.pointerUp);scene.input.on('pointerupoutside',this.pointerUp);
-      this.key=e=>{if(scene.userPaused||scene.orientationBlocked||scene.gameOver||e.repeat)return;if(['Enter','KeyN'].includes(e.code)&&this.done){e.preventDefault();this.next();}else if(e.code==='KeyK'&&this.active){e.preventDefault();this.finish();}};
+      this.key=e=>{if(scene.userPaused||scene.gameOver||e.repeat)return;if(['Enter','KeyN'].includes(e.code)&&this.done){e.preventDefault();this.next();}else if(e.code==='KeyK'&&this.active){e.preventDefault();this.finish();}};
       scene.input.keyboard?.on('keydown',this.key);
       this.layout();
     }
     get step(){return this.steps[this.index];}
     validInput(input){
       const s=this.scene,k=s.keys;
-      if(s.controlsBlockedUntilRelease||s.userPaused||s.gameOver||s.orientationBlocked)return{left:false,right:false};
+      if(s.controlsBlockedUntilRelease||s.userPaused||s.gameOver)return{left:false,right:false};
       let left=!!(k?.A.isDown||k?.LEFT.isDown),right=!!(k?.D.isDown||k?.RIGHT.isDown||k?.SPACE.isDown);
       for(const p of s.input.manager.pointers)if(p.isDown&&this.movementPointers.has(p.id)&&!this.blockedPointers.has(p.id)){if(p.x<s.scale.width/2)left=true;else right=true;}
       return{left:left&&input.left,right:right&&input.right};
@@ -60,9 +60,9 @@ window.SummitRunGuide = function ({safeInsets}) {
       this.runStartShown=true;
       const s=this.scene,popup=this.runStartPopup=s.add.container(0,0).setScrollFactor(0).setDepth(240).setAlpha(0);
       s.uiLayer.add(popup);
-      popup.panel=s.add.rectangle(0,0,340,92,0x17253d,.94).setStrokeStyle(1,0x60e6ef,.75);
+      popup.panel=s.add.rectangle(0,0,340,92,0x20182f,.94).setStrokeStyle(1,0xb7cf8b,.75);
       popup.title=text(s,0,-12,'Good Luck!',{fontFamily:'Arial',fontSize:'32px',fontStyle:'bold',color:'#fff4cf',align:'center'}).setOrigin(.5);
-      popup.subtitle=text(s,0,22,'Your run begins now.',{fontFamily:'Arial',fontSize:'13px',color:'#60e6ef',align:'center'}).setOrigin(.5);
+      popup.subtitle=text(s,0,22,'Your run begins now.',{fontFamily:'Arial',fontSize:'13px',color:'#b7cf8b',align:'center'}).setOrigin(.5);
       popup.add([popup.panel,popup.title,popup.subtitle]);this.layoutRunStartPopup();
       // Presentation only: no input shield, scene pause, camera movement or flash.
       s.tweens.add({targets:popup,alpha:1,duration:240,ease:'Sine.easeOut',onComplete:()=>{
@@ -115,16 +115,17 @@ window.SummitRunGuide = function ({safeInsets}) {
       // and 12px vertical padding. Tutorial controls remain below the notice.
       const boxWidth=this.teslaMessage?Math.min(width,body.width+28):width;
       const boxHeight=this.teslaMessage?body.height+24:height;
-      root.add(s.add.rectangle(x+width/2,y+boxHeight/2,boxWidth,boxHeight,0x17253d,.93).setStrokeStyle(1,0x586780));
+      root.add(s.add.rectangle(x+width/2,y+boxHeight/2,boxWidth,boxHeight,0x20182f,.93).setStrokeStyle(1,0x79566d));
       if(this.teslaMessage)body.setOrigin(.5,0).setX(x+width/2);
+      window.HalloweenUI.corners(s,root,x+width/2,y+boxHeight/2,boxWidth,boxHeight,.65);
       body.y=y+12;root.add(body);
       this.instructionText=body;
       if(this.smoothInstruction){this.smoothInstruction=false;body.setAlpha(.7);s.tweens.add({targets:body,alpha:1,duration:140,ease:'Sine.easeOut'});}
       if(this.active){
-        root.add(text(s,x+14,y+height-22,this.teslaMessage?'GAS / BRAKE TO BEGIN':`${this.index+1} / ${this.steps.length} · GUIDED RUN`,{fontFamily:'Arial',fontSize:'10px',color:'#60e6ef'}).setOrigin(0,.5));
+        root.add(text(s,x+14,y+height-22,this.teslaMessage?'GAS / BRAKE TO BEGIN':`${this.index+1} / ${this.steps.length} · GUIDED RUN`,{fontFamily:'Arial',fontSize:'10px',color:'#b7cf8b'}).setOrigin(0,.5));
         this.button(root,'skip',x+width-142,y+height-22,68,'SKIP',()=>this.finish());
         if(this.done)this.button(root,'next',x+width-58,y+height-22,84,this.index===this.steps.length-1?'FINISH':'NEXT',()=>this.next());
-        const g=s.add.graphics();root.add(g);g.lineStyle(3,0x60e6ef,.9);
+        const g=s.add.graphics();root.add(g);g.lineStyle(3,0xb7cf8b,.9);
         if(!this.done){
           if(this.step==='pause'){const b=s.pauseButton.getBounds();g.strokeRoundedRect(b.x-5,b.y-5,b.width+10,b.height+10,8);}
           else{const left=['brake','rotateBrake','rearBoost','bothBoost'].includes(this.step),right=['accelerate','fuel','rotateGas','frontBoost','bothBoost'].includes(this.step);
@@ -137,8 +138,8 @@ window.SummitRunGuide = function ({safeInsets}) {
       }
     }
     button(root,id,x,y,width,label,action){
-      const s=this.scene,hit=s.add.rectangle(x,y,width,40,0x243650).setStrokeStyle(1,0x586780).setInteractive({useHandCursor:true});root.add(hit);
-      root.add(text(s,x,y,label,{fontFamily:'Arial',fontSize:'12px',fontStyle:'bold',color:'#60e6ef'}).setOrigin(.5));
+      const s=this.scene,hit=s.add.rectangle(x,y,width,40,0x352541).setStrokeStyle(1,0x79566d).setInteractive({useHandCursor:true});window.HalloweenUI.button(hit);root.add(hit);
+      root.add(text(s,x,y,label,{fontFamily:'Arial',fontSize:'12px',fontStyle:'bold',color:'#b7cf8b'}).setOrigin(.5));
       let pressed=null;hit.on('pointerdown',(p,_x,_y,e)=>{e.stopPropagation();s.controlsBlockedUntilRelease=true;this.objectDown(p);pressed=p.id;});hit.on('pointerout',()=>pressed=null);
       hit.on('pointerup',(p,_x,_y,e)=>{e.stopPropagation();this.pointerUp(p);if(pressed===p.id){pressed=null;action();}});this[id+'Button']=hit;
     }

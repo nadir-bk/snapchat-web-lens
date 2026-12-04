@@ -1,0 +1,143 @@
+{
+  "inputSha256": "e92ddef111ba42e92d316979c732311757093688ea1810591cb7aa2858eba7a7",
+  "outputSha256": "c91a22194d67fa4311055f6111e0d3542ea1013d0146ab9d6332e3d96792bcf0",
+  "beforeBytes": 1196122,
+  "afterBytes": 1180091,
+  "modulesBefore": 1627,
+  "modulesAfter": 1603,
+  "changedModules": [
+    89357,
+    82264,
+    51708,
+    77856,
+    74261,
+    64589,
+    85454,
+    74797,
+    11876
+  ],
+  "removedModules": [
+    63595,
+    43267,
+    49358,
+    35163,
+    97249,
+    19483,
+    56059,
+    26772,
+    83411,
+    64437,
+    75780,
+    67799,
+    63500,
+    55541,
+    53208,
+    4992,
+    12,
+    18471,
+    10247,
+    29849,
+    58352,
+    89025,
+    11511,
+    33720
+  ],
+  "removedProperties": [
+    {
+      "module": 89357,
+      "key": "getUserMedia"
+    },
+    {
+      "module": 82264,
+      "key": "video"
+    },
+    {
+      "module": 51708,
+      "key": "VIDEO_COMPLETE"
+    },
+    {
+      "module": 51708,
+      "key": "VIDEO_CREATED"
+    },
+    {
+      "module": 51708,
+      "key": "VIDEO_ERROR"
+    },
+    {
+      "module": 51708,
+      "key": "VIDEO_LOCKED"
+    },
+    {
+      "module": 51708,
+      "key": "VIDEO_LOOP"
+    },
+    {
+      "module": 51708,
+      "key": "VIDEO_METADATA"
+    },
+    {
+      "module": 51708,
+      "key": "VIDEO_PLAY"
+    },
+    {
+      "module": 51708,
+      "key": "VIDEO_PLAYING"
+    },
+    {
+      "module": 51708,
+      "key": "VIDEO_SEEKED"
+    },
+    {
+      "module": 51708,
+      "key": "VIDEO_SEEKING"
+    },
+    {
+      "module": 51708,
+      "key": "VIDEO_STALLED"
+    },
+    {
+      "module": 51708,
+      "key": "VIDEO_STOP"
+    },
+    {
+      "module": 51708,
+      "key": "VIDEO_TEXTURE"
+    },
+    {
+      "module": 51708,
+      "key": "VIDEO_UNLOCKED"
+    },
+    {
+      "module": 51708,
+      "key": "VIDEO_UNSUPPORTED"
+    },
+    {
+      "module": 77856,
+      "key": "Video"
+    },
+    {
+      "module": 77856,
+      "key": "Video"
+    },
+    {
+      "module": 77856,
+      "key": "Video"
+    },
+    {
+      "module": 74261,
+      "key": "video"
+    },
+    {
+      "module": 64589,
+      "key": "VideoFile"
+    },
+    {
+      "module": 74797,
+      "key": "createVideoTexture"
+    },
+    {
+      "module": 74797,
+      "key": "updateVideoTexture"
+    }
+  ]
+}

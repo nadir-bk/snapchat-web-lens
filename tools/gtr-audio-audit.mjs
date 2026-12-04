@@ -12,7 +12,7 @@ assert.deepEqual(manifest.assets.map(a => a.id), ids);
 assert.deepEqual(manifest.shared_vehicles,['orange','pink']);
 const expected = ids.flatMap(id => ['ogg', 'wav'].map(c => `${id}.${c}`)).sort();
 assert.deepEqual((await readdir(`${root}/audio`)).sort(), expected);
-const zip = await readFile('summit-sprint-web-lens.zip'), entries = new Map();
+const zip = await readFile('halloween-sprint-web-lens.zip'), entries = new Map();
 let offset = 0;
 while (zip.readUInt32LE(offset) === 0x04034b50) {
   const size = zip.readUInt32LE(offset + 18), length = zip.readUInt16LE(offset + 26);

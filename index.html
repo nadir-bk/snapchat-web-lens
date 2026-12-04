@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" content="#10172f">
+  <meta name="theme-color" content="#100e20">
+  <meta name="description" content="Halloween Sprint — a moonlit physics-driving adventure for Snapchat.">
   <link rel="icon" href="data:,">
-  <title>Summit Sprint</title>
+  <title>Halloween Sprint</title>
   <style>
     :root {
       --safe-top: env(safe-area-inset-top, 0px);
@@ -19,18 +20,38 @@
       background: #10172f; touch-action: none; overscroll-behavior: none;
       -webkit-user-select: none; user-select: none;
     }
-    #game { position: fixed; left: 0; top: 0; width: 100%; height: 100%; margin: 0; padding: 0; transform: none; }
+    #viewport { position: fixed; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; background: #10172f; }
+    #game { position: absolute; left: 0; top: 0; margin: 0; padding: 0; transform-origin: 0 0; }
     #game > canvas { position: absolute; left: 0; top: 0; margin: 0; transform: none; }
-    #rotate-notice {
-      position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 100; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 16px;
-      background: #10172f; color: #fff4cf; text-align: center;
-      padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
-        max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
-      font: 800 24px Arial, sans-serif;
+    #launch-intro {
+      position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
+      background: radial-gradient(ellipse at 50% 42%, #392346 0, #100e20 68%);
+      color: #fff4cf; text-align: center; opacity: 1; touch-action: none;
+      padding: max(24px, var(--intro-top, var(--safe-top))) max(24px, var(--intro-right, var(--safe-right)))
+        max(24px, var(--intro-bottom, var(--safe-bottom))) max(24px, var(--intro-left, var(--safe-left)));
+      transition: opacity 500ms ease; font-family: Arial, sans-serif;
     }
-    #rotate-notice[hidden] { display: none; }
-    #rotate-notice span { font-size: 64px; color: #60e6ef; }
+    #launch-intro::before, #launch-intro::after { content: ''; position: absolute; width: 80px; height: 80px; pointer-events: none; opacity: .3; background: repeating-conic-gradient(from 0deg at 0 0, transparent 0deg 17deg, #b9a4cc 18deg 19deg, transparent 20deg 30deg); clip-path: polygon(0 0,100% 0,0 100%); }
+    #launch-intro::before { left: 12px; top: max(12px, var(--intro-top, 0px)); }
+    #launch-intro::after { right: 12px; bottom: max(12px, var(--intro-bottom, 0px)); transform: rotate(180deg); }
+    .intro-content h1 { text-shadow: 0 3px 0 #532d42; }
+    #launch-intro[hidden] { display: none; }
+    #launch-intro.is-leaving { opacity: 0; }
+    .intro-content { width: 100%; max-width: 540px; animation: intro-enter 400ms ease-out both; }
+    .intro-content h1 { margin: 0; font-size: clamp(23px, 7vw, 44px); font-weight: 900; letter-spacing: .035em; line-height: 1.1; }
+    .intro-content p { margin: 16px 0 0; font-size: clamp(12px, 3.5vw, 17px); font-weight: 800; letter-spacing: .2em; color: #b7cf8b; }
+    #intro-retry { margin-top: 24px; min-height: 48px; padding: 12px 30px; border: 2px solid #f6c584; border-radius: 8px 3px 9px 4px; background: #de8645; color: #100e20; font: 800 17px Arial, sans-serif; cursor: pointer; }
+    #intro-retry:hover, #intro-retry:focus-visible { background: #f1a15e; outline: 2px solid #fff4cf; outline-offset: 4px; }
+    #intro-retry:active { background: #ba5c2b; }
+    .intro-phone-stage { height: 190px; display: grid; place-items: center; margin-top: 20px; }
+    .intro-phone { width: 90px; height: 144px; transform-origin: 50% 50%; animation: intro-turn-left 1500ms 550ms cubic-bezier(.35,0,.2,1) both; }
+    @keyframes intro-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @keyframes intro-turn-left { from { transform: rotate(0deg); } to { transform: rotate(-90deg); } }
+    @media (max-height: 420px) { .intro-phone-stage { height: 130px; margin-top: 8px; } .intro-phone { width: 70px; height: 112px; } }
+    @media (prefers-reduced-motion: reduce) {
+      .intro-content { animation: none; }
+      .intro-phone { animation: none; transform: rotate(-90deg); }
+    }
     #safe-area-probe {
       position: fixed; pointer-events: none; visibility: hidden;
       padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
@@ -39,22 +60,118 @@
   </style>
 </head>
 <body>
-  <div id="game" aria-label="Summit Sprint game"></div>
-  <div id="rotate-notice" role="status" aria-live="polite" hidden><span aria-hidden="true">↻</span>Rotate your phone</div>
+  <div id="viewport"><div id="game" aria-label="Halloween Sprint game"></div></div>
+  <div id="launch-intro" role="status" aria-label="Loading Halloween Sprint. Turn phone left.">
+    <div class="intro-content">
+      <h1>HALLOWEEN SPRINT</h1>
+      <p>TURN PHONE LEFT</p>
+      <div class="intro-phone-stage" aria-hidden="true">
+        <svg class="intro-phone" viewBox="0 0 100 160" xmlns="http://www.w3.org/2000/svg">
+          <rect x="18" y="8" width="64" height="144" rx="12" fill="#20182f" stroke="#fff4cf" stroke-width="4"/>
+          <rect x="25" y="28" width="50" height="96" rx="3" fill="#352541" stroke="#de8645" stroke-width="2"/>
+          <path d="M43 18h14" stroke="#fff4cf" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="50" cy="138" r="3" fill="#de8645"/>
+        </svg>
+      </div>
+      <button id="intro-retry" type="button" hidden>TRY AGAIN</button>
+    </div>
+  </div>
   <div id="safe-area-probe"></div>
 
+  <!-- Begin before dependencies download/parse. This physical overlay is never
+       part of the rotated landscape frame and never writes save data. -->
+  <script>
+  window.SummitIntro = (() => {
+    const overlay=document.getElementById('launch-intro'),heldPointers=new Set(),heldTouches=new Set(),heldKeys=new Set();
+    let mouseDown=false,minimumElapsed=false,gameReady=false,leaving=false,releaseFrame=0,game=null,failed=false;
+    // Dependency/startup failure presentation only; successful runs keep the same gates.
+    function showLoadError() {
+      if(gameReady||failed)return;
+      failed=true;overlay.classList.remove('is-leaving');
+      overlay.querySelector('.intro-content p').textContent='COULDN’T LOAD. PLEASE TRY AGAIN.';
+      overlay.querySelector('.intro-phone-stage').hidden=true;
+      overlay.querySelector('.intro-phone-stage').style.display='none';
+      overlay.setAttribute('aria-label','Halloween Sprint could not load. Please try again.');
+      document.getElementById('intro-retry').hidden=false;
+    }
+    document.getElementById('intro-retry').addEventListener('click',()=>location.reload());
+    window.addEventListener('error',event=>{
+      if(event.target?.tagName==='SCRIPT'||event instanceof ErrorEvent)showLoadError();
+    },true);
+    const intro={blocked:true,finished:false,startedAt:performance.now(),sync,attach,ready};
+    const events=['pointerdown','pointerup','pointercancel','touchstart','touchend','touchcancel','mousedown','mouseup','click','dblclick','keydown','keyup','wheel','contextmenu'];
+    function sync() {
+      if(intro.finished)return;
+      const vv=window.visualViewport,doc=document.documentElement,positive=(...v)=>v.find(n=>Number.isFinite(n)&&n>0)||1;
+      for(const[k,v]of Object.entries({left:vv?.offsetLeft||0,top:vv?.offsetTop||0,width:positive(vv?.width,doc.clientWidth,innerWidth),height:positive(vv?.height,doc.clientHeight,innerHeight)}))overlay.style[k]=v+'px';
+      const safe=getComputedStyle(document.getElementById('safe-area-probe'));
+      for(const side of ['Top','Right','Bottom','Left'])overlay.style.setProperty('--intro-'+side.toLowerCase(),safe['padding'+side]);
+    }
+    function attach(value) { game=value;if(intro.blocked)game.input.enabled=false; }
+    function ready(value) {
+      attach(value);if(gameReady||intro.finished)return;
+      // Reveal a painted Welcome frame, never a blank/loading WebGL buffer.
+      game.events.once(Phaser.Core.Events.POST_RENDER,()=>{gameReady=true;tryLeave();});
+    }
+    function allReleased() { return !mouseDown&&!heldPointers.size&&!heldTouches.size&&!heldKeys.size; }
+    function maybeRelease() {
+      if(!intro.finished||!intro.blocked||!allReleased())return;
+      cancelAnimationFrame(releaseFrame);
+      // Consume the entire release/compatibility-click sequence, not just its
+      // first pointerup. Held fingers/keys need release before a NEW gesture.
+      releaseFrame=requestAnimationFrame(()=>{
+        if(!allReleased())return;
+        for(const s of game?.scene.getScenes(true)||[]) {
+          s.input.resetPointers();s.input.keyboard?.resetKeys();s.input.enabled=true;
+          if('controlsBlockedUntilRelease' in s)s.controlsBlockedUntilRelease=true;
+        }
+        if(game)game.input.enabled=true;
+        intro.blocked=false;
+        for(const name of events)window.removeEventListener(name,block,true);
+        window.removeEventListener('blur',blur,true);
+      });
+    }
+    function block(event) {
+      if(!intro.blocked)return;
+      if(failed&&event.target?.closest?.('#intro-retry'))return;
+      if(event.type==='pointerdown')heldPointers.add(event.pointerId);
+      if(event.type==='pointerup'||event.type==='pointercancel')heldPointers.delete(event.pointerId);
+      if(event.type==='touchstart')for(const t of event.changedTouches)heldTouches.add(t.identifier);
+      if(event.type==='touchend'||event.type==='touchcancel')for(const t of event.changedTouches)heldTouches.delete(t.identifier);
+      if(event.type==='mousedown')mouseDown=true;
+      if(event.type==='mouseup')mouseDown=false;
+      if(event.type==='keydown')heldKeys.add(event.code||event.key);
+      if(event.type==='keyup')heldKeys.delete(event.code||event.key);
+      if(event.cancelable)event.preventDefault();event.stopImmediatePropagation();maybeRelease();
+    }
+    function blur() { heldPointers.clear();heldTouches.clear();heldKeys.clear();mouseDown=false;maybeRelease(); }
+    function tryLeave() {
+      if(failed||!minimumElapsed||!gameReady||leaving)return;
+      leaving=true;overlay.classList.add('is-leaving');
+      setTimeout(()=>{intro.finished=true;intro.finishedAt=performance.now();overlay.hidden=true;overlay.setAttribute('aria-hidden','true');maybeRelease();},500);
+    }
+    for(const name of events)window.addEventListener(name,block,{capture:true,passive:false});
+    window.addEventListener('blur',blur,true);
+    sync();setTimeout(()=>{minimumElapsed=true;tryLeave();},3000);
+    return intro;
+  })();
+  </script>
+
   <!-- Keep dependencies local: Web Lenses cannot load CDN scripts at runtime. -->
-  <script src="./phaser.min.js"></script>
+  <script src="./phaser.web-lens.min.js?v=3.90.0-web-lens-v1"></script>
   <script src="./snap-api.js"></script>
-  <script src="./vehicle-audio.js?v=silent-garage-v1"></script>
-  <script src="./onboarding.js?v=silent-garage-v1"></script>
-  <script src="./live-guide.js?v=tutorial-good-luck-popup-v1"></script>
+  <script src="./vehicle-audio.js?v=mobile-mastered-audio-v3"></script>
+  <script src="./personal-records.js?v=native-records-v2"></script>
+  <script src="./onboarding.js?v=garage-y-only-v4"></script>
+  <script src="./live-guide.js?v=halloween-ui-v2"></script>
   <script>
   (() => {
     'use strict';
 
+    const LaunchIntro = window.SummitIntro;
+
     const GAME = {
-      title: 'SUMMIT SPRINT',
+      title: 'HALLOWEEN SPRINT',
       terrainChunkWidth: 960,
       terrainStep: 8,
       terrainThickness: 260,
@@ -112,10 +229,57 @@
       }
     };
 
+
+    // Presentation-only Halloween motifs. Never interactive; no timers, assets,
+    // physics bodies or random state. Destroyed with their existing UI parent.
+    const HalloweenUI = window.HalloweenUI = {
+      corners(scene, parent, x, y, w, h, scale = 1) {
+        const g = scene.add.graphics(); parent.add(g);
+        const size = Math.min(25 * scale, w * .13, h * .23);
+        g.lineStyle(1, 0xb9a4cc, .32);
+        for (const side of [-1, 1]) {
+          const xx = x + side * (w / 2 - 4), yy = y - h / 2 + 4;
+          for (const f of [.38, .68, 1]) {
+            const r = size * f;
+            g.beginPath(); g.moveTo(xx - side * r, yy); g.lineTo(xx - side * r * .65, yy + r * .65); g.lineTo(xx, yy + r); g.strokePath();
+          }
+          g.lineBetween(xx, yy, xx - side * size, yy + size);
+        }
+        return g;
+      },
+      button(hit, primary = false) {
+        const paint = mode => hit.setFillStyle(primary ? (mode === 2 ? 0xba5c2b : mode === 1 ? 0xf1a15e : 0xde8645) : (mode === 2 ? 0x45304b : mode === 1 ? 0x3a2b48 : 0x271d38))
+          .setStrokeStyle(2, primary ? 0xf6c584 : mode ? 0xb7cf8b : 0x79566d);
+        paint(0);
+        hit.on('pointerover', () => paint(1)); hit.on('pointerout', () => paint(0));
+        hit.on('pointerdown', () => paint(2)); hit.on('pointerup', () => paint(0));
+      },
+      backdrop(g, w, h) {
+        g.fillStyle(0x100e20).fillRect(0, 0, w, h);
+        g.fillStyle(0x292039).fillTriangle(0,h*.82,w*.25,h*.38,w*.64,h*.82);
+        g.fillStyle(0x36243e).fillTriangle(w*.3,h*.82,w*.75,h*.3,w,h*.82);
+        g.fillStyle(0x12111d).fillRect(0,h*.82,w,h*.18);
+        const mx=w*.88,my=h*.18,r=Math.min(30,h*.085);
+        g.fillStyle(0xeadfb7,.8).fillCircle(mx,my,r);
+        g.fillStyle(0x100e20).fillCircle(mx+r*.42,my-r*.26,r*.88);
+        g.fillStyle(0x100e20);
+        for(const [x,y,k] of [[.60,.15,8],[.72,.26,6],[.13,.22,7]]) {
+          const xx=w*x,yy=h*y;
+          g.fillTriangle(xx,yy,xx-k*2,yy-k*.6,xx-k,yy+k*.6);
+          g.fillTriangle(xx,yy,xx+k*2,yy-k*.6,xx+k,yy+k*.6);g.fillCircle(xx,yy,2);
+        }
+        // Quiet pumpkin silhouettes at the edges, away from interface content.
+        for(const x of [w*.04,w*.96]) {
+          g.fillStyle(0x9c512e,.65).fillEllipse(x,h*.9,22,17);
+          g.lineStyle(1,0x442c32,.8).strokeEllipse(x,h*.9,9,17);
+          g.lineStyle(3,0x8a9a68,.7).lineBetween(x,h*.9-9,x+2,h*.9-14);
+        }
+      }
+    };
+
     const VIEW = { zoom: 0.39 };
-    // One logical viewport for the parent, renderer, cameras and pointer mapping.
-    // Fixed elements are positioned within the layout viewport, so include the
-    // visual viewport offset when browser chrome moves its visible origin.
+    // Physical visible viewport and LANDSCAPE logical viewport are separate.
+    // Rotate the complete composited frame, not an individual world/UI camera.
     const Viewport = {
       measure() {
         const vv = window.visualViewport, doc = document.documentElement;
@@ -127,22 +291,60 @@
           top: Number.isFinite(vv?.offsetTop) ? vv.offsetTop : 0
         };
       },
+      layout(physical = this.measure()) {
+        const width=Math.max(physical.width,physical.height),height=Math.min(physical.width,physical.height);
+        const scale=Math.min(physical.width/height,physical.height/width);
+        return {width,height,scale,left:(physical.width-height*scale)/2,top:(physical.height-width*scale)/2};
+      },
+      applyFrame(physical = this.measure()) {
+        const frame=this.layout(physical);
+        for(const id of ['viewport']) {
+          const style=document.getElementById(id).style;
+          for(const [key,value]of Object.entries({left:physical.left,top:physical.top,width:physical.width,height:physical.height})) {
+            const pixels=`${value}px`;if(style[key]!==pixels)style[key]=pixels;
+          }
+        }
+        const style=document.getElementById('game').style;
+        // Origin (0,0) maps to the displayed frame's TOP RIGHT. Positive X
+        // maps down; positive Y maps left. Positive determinant: no reflection.
+        const values={width:`${frame.width}px`,height:`${frame.height}px`,
+          left:`${frame.left+frame.height*frame.scale}px`,top:`${frame.top}px`,
+          transform:`rotate(90deg) scale(${frame.scale})`};
+        for(const [key,value]of Object.entries(values))if(style[key]!==value)style[key]=value;
+        return frame;
+      },
+      toLogical(pageX,pageY,game=this.game) {
+        const rect=game.canvas.getBoundingClientRect();
+        return {x:(pageY-rect.top-window.scrollY)*game.scale.width/rect.height,
+          y:game.scale.height-(pageX-rect.left-window.scrollX)*game.scale.height/rect.width};
+      },
+      installInput(game) {
+        const manager=game.input;
+        if(manager.presentationPointerInstalled)return;
+        manager.presentationPointerInstalled=true;
+        const original=manager.transformPointer;
+        manager.transformPointer=function(pointer,pageX,pageY,wasMove) {
+          // Phaser may forward same-origin TOP-window touches in an iframe.
+          // Parent-page controls are not game-frame input and use another origin.
+          const foreign=pointer.event?.target?.ownerDocument&&pointer.event.target.ownerDocument!==document;
+          const point=foreign?{x:-1,y:-1}:Viewport.toLogical(pageX,pageY,game),scale=this.scaleManager;
+          // Feed the inverse-mapped coordinates into Phaser's ORIGINAL transform,
+          // retaining previous positions, smoothing, drag distances and all touches.
+          return original.call(this,pointer,
+            scale.canvasBounds.left+point.x/(scale.displayScale.x||1),
+            scale.canvasBounds.top+point.y/(scale.displayScale.y||1),wasMove);
+        };
+        game.events.once(Phaser.Core.Events.DESTROY,()=>{manager.transformPointer=original;});
+      },
       sync() {
         if (this.refreshing) return;
         this.refreshing = true;
         try {
-          const size = this.measure();
-          for (const id of ['game', 'rotate-notice']) {
-            const style = document.getElementById(id).style;
-            for (const [key, value] of Object.entries({ left: size.left, top: size.top, width: size.width, height: size.height })) {
-              const pixels = `${value}px`;
-              if (style[key] !== pixels) style[key] = pixels;
-            }
-          }
+          const physical = this.measure(),size=this.applyFrame(physical);
           const game = this.game;
           if (game?.isBooted && game.renderer) {
             const scale = game.scale;
-            const layoutKey=JSON.stringify([size,safeInsets()]);
+            const layoutKey=JSON.stringify([physical,size,safeInsets()]);
             scale.getParentBounds();
             if (scale.width !== size.width || scale.height !== size.height) {
               // RESIZE emits the existing scene/camera layout notifications.
@@ -160,12 +362,16 @@
             scale.displayScale.set(scale.baseSize.width / scale.canvasBounds.width,
               scale.baseSize.height / scale.canvasBounds.height);
           }
-          Landscape.sync(size);
+          LaunchIntro.sync();
         } finally { this.refreshing = false; }
       },
       install(game) {
         if (this.game) return;
         this.game = game;
+        LaunchIntro.attach(game);
+        // InputManager exists before boot; install before its listeners can
+        // process a loading-screen gesture, not once per menu/scene.
+        this.installInput(game);
         let frame = 0, timers = [];
         const schedule = () => {
           cancelAnimationFrame(frame);
@@ -188,20 +394,6 @@
           this.game = null;
         });
         schedule();
-      }
-    };
-    const Landscape = {
-      blocked: false,
-      isTouchLayout() {
-        return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-          matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('phonePreview');
-      },
-      sync(size = Viewport.measure()) {
-        const mobile = this.isTouchLayout();
-        this.blocked = mobile && size.height > size.width;
-        document.getElementById('rotate-notice').hidden = !this.blocked;
-        const scene = window.__SUMMIT_GAME__?.scene.keys.drive;
-        if (scene?.sys.isActive() && scene.vehicle) scene.setOrientationBlocked(this.blocked);
       }
     };
 
@@ -394,7 +586,7 @@
           bothFuelMultiplier: 1.5, emitterHalfSpan: 32, emitterY: 13,
           maxAngularSpeed: 0.06 },
         bodyTexture: 'electric-body', bodyAsset: './assets/roadster-body.png', resourceTheme: 'energy', emblem: true },
-      trail: { ...cloneVehicleConfig(VEHICLE_DEFAULTS), displayName: 'Trail Scout',
+      trail: { ...cloneVehicleConfig(VEHICLE_DEFAULTS), displayName: 'Pumpkin Scout',
         bodyOffsetY: -10, colliderOffsetY: -10,
         bodyTexture: 'trail-body', bodyAsset: './assets/trail-scout-body.png', resourceTheme: 'fuel', emblem: false },
       pink: { ...cloneVehicleConfig(VEHICLE_DEFAULTS), displayName: 'Pink Racer',
@@ -475,60 +667,30 @@
 
     function safeInsets() {
       const style = getComputedStyle(document.getElementById('safe-area-probe'));
+      const physical=Viewport.measure(),frame=Viewport.layout(physical);
+      const inset=(name,margin)=>Math.max(0,(parseFloat(style[name])||0)-margin)/frame.scale;
+      // Inverse-rotate safe areas too: physical top protects logical left, etc.
       return {
-        top: parseFloat(style.paddingTop) || 0,
-        right: parseFloat(style.paddingRight) || 0,
-        bottom: parseFloat(style.paddingBottom) || 0,
-        left: parseFloat(style.paddingLeft) || 0
+        top: inset('paddingRight',frame.left),
+        right: inset('paddingBottom',frame.top),
+        bottom: inset('paddingLeft',frame.left),
+        left: inset('paddingTop',frame.top)
       };
     }
 
-    // A separate TOTAL-score record; the existing best-distance/leaderboard
-    // protocol remains unchanged. Local writes are immediate; cloud writes are
-    // serialized/coalesced, and wait for restore so a late load cannot overwrite
-    // a higher saved record with a fresh run's smaller score.
-    const HighScore = {
-      key: 'summitSprint.highScore.v2', value: 0, cloudValue: 0,
-      listeners: new Set(), ready: false, timer: null,
-      valid(value) { const n = Number(value); return Number.isFinite(n) ? Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Math.floor(n))) : 0; },
-      loadLocal() {
-        try { this.value = Math.max(this.value, this.valid(localStorage.getItem(this.key))); } catch (_) {}
-      },
-      publish() {
-        try { localStorage.setItem(this.key, String(this.value)); } catch (_) {}
-        for (const listener of this.listeners) listener(this.value);
-      },
-      subscribe(listener) { this.listeners.add(listener); listener(this.value); return () => this.listeners.delete(listener); },
-      async restore(bridge) {
-        this.bridge = bridge;
-        this.cloudValue = await bridge.loadHighScore();
-        this.value = Math.max(this.value, this.cloudValue);
-        this.ready = true;
-        this.publish();
-        if (this.value > this.cloudValue) this.flush();
-      },
-      record(score) {
-        const next = this.valid(score);
-        if (next <= this.value) return;
-        this.value = next;
-        this.publish();
-        if (!this.timer) this.timer = setTimeout(() => this.flush(), 1000);
-      },
-      flush() {
-        clearTimeout(this.timer); this.timer = null;
-        if (!this.ready || !this.bridge.supports('storage')) return this.pendingSave || Promise.resolve();
-        this.pendingSave = (this.pendingSave || Promise.resolve()).then(async () => {
-          const score = this.value;
-          if (score > this.cloudValue && await this.bridge.saveHighScore(score)) this.cloudValue = score;
-        });
-        return this.pendingSave;
-      }
-    };
+    // Private total-score record; distance records and native rankings stay separate.
+    const HighScore = window.HalloweenPersonalRecords.create();
+
+    // Configure this NEW total-score board as descending in My Lenses.
+    // Never send total scores to the legacy distance-only board.
+    const LEADERBOARD_ID = 'highscore';
 
     class SnapBridge {
       constructor() {
         this.api = window.snapchat || null;
         this.ready = false;
+        this.leaderboardOpening = false;
+        this.leaderboardBestScore = null; // Optional acknowledged personal best; session only.
       }
 
       async init() {
@@ -542,7 +704,21 @@
       }
 
       supports(name) {
-        return this.ready && this.api.isSupported?.(name);
+        try { return !!(this.ready && this.api?.isSupported?.(name)); }
+        catch (_) { return false; }
+      }
+
+      static leaderboardScore(value) {
+        if (typeof value !== 'number' || Number.isNaN(value)) return 0;
+        return Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Math.round(value)));
+      }
+
+      async showLeaderboard() {
+        if (this.leaderboardOpening || !this.supports('leaderboards')) return false;
+        this.leaderboardOpening = true;
+        try { await this.api.leaderboards.show(); return true; }
+        catch (_) { return false; }
+        finally { this.leaderboardOpening = false; }
       }
 
       async loadBest() {
@@ -573,14 +749,18 @@
         try { await this.api.storage.set(HighScore.key, score); return true; } catch (_) { return false; }
       }
 
-      async submitScore(distance) {
-        if (!this.supports('leaderboards')) return;
+      async submitScore(score) {
+        if (!this.supports('leaderboards')) return false;
         try {
-          await this.api.leaderboards.submitScore({
-            leaderboardId: 'distance',
-            score: Math.max(0, Math.floor(distance))
+          const result = await this.api.leaderboards.submitScore({
+            leaderboardId: LEADERBOARD_ID,
+            ordering: 'descending',
+            score: SnapBridge.leaderboardScore(score)
           });
-        } catch (_) {}
+          if (typeof result?.bestScore === 'number' && Number.isFinite(result.bestScore) && result.bestScore >= 0)
+            this.leaderboardBestScore = Math.max(this.leaderboardBestScore ?? 0, SnapBridge.leaderboardScore(result.bestScore));
+          return true;
+        } catch (_) { return false; }
       }
     }
 
@@ -937,7 +1117,7 @@
     }
 
     const Onboarding = window.SummitOnboarding({Phaser,VEHICLES,GarageSelection,VehicleAudio,
-      SharpRendering,safeInsets,loadVehicleArtwork,vehicleAxleX,addChassisEmblem,Landscape});
+      SharpRendering,safeInsets,loadVehicleArtwork,vehicleAxleX,addChassisEmblem,LaunchIntro});
 
     class WelcomeScene extends Phaser.Scene {
       constructor() { super('welcome'); }
@@ -954,7 +1134,7 @@
         this.view = data.view === 'garage' ? 'garage' : 'welcome';
         this.tutorialMode = !!data.tutorial;
         this.garagePage = null;
-        this.input.enabled = true;
+        this.input.enabled = !LaunchIntro.blocked;
         this.startingRun = false;
         this.menuReady = GarageSelection.hasLocal || !snapBridge.api;
         this.menuRoot = this.add.container(0, 0).setScrollFactor(0);
@@ -966,10 +1146,25 @@
           this.unbindGarage?.();
         });
         this.renderMenu();
+        LaunchIntro.ready(this.game);
         selectionReady.then(() => {
           if (!this.sys.isActive() || this.startingRun) return;
           this.menuReady = true;
           this.renderMenu();
+        });
+        // Storage readiness has a timeout; native capabilities can resolve later.
+        // Refresh a visible Home menu after init without delaying Play/Tutorial.
+        snapReady.then(() => {
+          if (this.sys.isActive() && !this.startingRun && this.view === 'welcome') this.renderMenu();
+        });
+      }
+
+      openLeaderboard() {
+        if (LaunchIntro.blocked || snapBridge.leaderboardOpening || !snapBridge.supports('leaderboards')) return;
+        const opening = snapBridge.showLeaderboard();
+        this.renderMenu();
+        opening.finally(() => {
+          if (this.sys.isActive() && !this.startingRun) this.renderMenu();
         });
       }
 
@@ -982,9 +1177,11 @@
       }
 
       menuButton(id, x, y, width, height, label, action, primary = false) {
-        const hit = this.add.rectangle(x, y, width, height, primary ? 0x60e6ef : 0x1b2943)
-          .setStrokeStyle(2, primary ? 0x9cf7fa : 0x586780).setInteractive({ useHandCursor: true });
+        const hit = this.add.rectangle(x, y, width, height, primary ? 0xb7cf8b : 0x271d38)
+          .setStrokeStyle(2, primary ? 0xf6c584 : 0x79566d).setInteractive({ useHandCursor: true });
+        HalloweenUI.button(hit, primary);
         this.menuRoot.add(hit);
+        HalloweenUI.corners(this, this.menuRoot, x, y, width, height, .6);
         if (label) this.menuText(x, y, label, primary ? 22 : 18, primary ? '#0b1023' : '#fff4cf');
         let pressedId = null;
         hit.on('pointerdown', (pointer, _x, _y, event) => { event.stopPropagation(); pressedId = pointer.id; this.beginGarageSwipe(pointer); });
@@ -1013,7 +1210,7 @@
       }
 
       startRun() {
-        if (this.startingRun || !this.menuReady || Landscape.blocked) return;
+        if (this.startingRun || !this.menuReady || LaunchIntro.blocked) return;
         if (this.view !== 'garage') { this.openGarage(false); return; }
         VehicleAudio.stopPreview();
         VehicleAudio.unlock(GarageSelection.id);
@@ -1034,29 +1231,270 @@
         const centerX = inset.left + contentWidth * .5;
         const atY = fraction => inset.top + contentHeight * fraction;
         const g = this.add.graphics(); this.menuRoot.add(g);
-        g.fillStyle(0x10172f, 1).fillRect(0, 0, w, h);
-        g.fillStyle(0x1b2943, 1).fillTriangle(0, h*.7, w*.26, h*.28, w*.65, h*.7);
-        g.fillStyle(0x243650, 1).fillTriangle(w*.2, h*.72, w*.76, h*.22, w, h*.7);
-        g.fillStyle(0x142238, 1).fillRect(0, h*.7, w, h*.3);
-        g.lineStyle(2, 0x60e6ef, .24).lineBetween(0, h*.7, w, h*.7);
+        HalloweenUI.backdrop(g,w,h);
+        HalloweenUI.corners(this,this.menuRoot,w/2,h/2,w-16,h-16,1.5);
         if (this.view === 'garage') {
           this.renderGarageCarousel(w,h,inset,contentWidth,contentHeight,centerX);
         } else {
           const leftX = inset.left + contentWidth*.29, rightX = inset.left + contentWidth*.76;
-          this.menuText(leftX, atY(.065), 'DRIVE  /  FLIP  /  FLY', 11, '#60e6ef');
-          this.menuText(leftX, atY(.26), 'SUMMIT\nSPRINT', clamp(contentHeight*.14,28,58));
+          this.menuText(leftX, atY(.065), 'DRIVE  /  FLIP  /  FLY', 11, '#b7cf8b');
+          this.menuText(leftX, atY(.26), 'HALLOWEEN\nSPRINT', Math.min(clamp(contentHeight*.14,28,58),contentWidth*.052));
           const previewScale = Math.min(contentWidth*.43/190, contentHeight*.21/85, 1.8);
           this.carPreview(GarageSelection.id, leftX, atY(.59), previewScale);
           this.menuText(leftX, atY(.59) + 35*previewScale + 18, VEHICLES[GarageSelection.id].displayName, 17);
-          this.menuText(leftX, atY(.59) + 35*previewScale + 43, VEHICLES[GarageSelection.id].canFly ? 'GAS / BRAKE: THRUSTERS IN AIR' : 'GAS TO DRIVE · BRAKE TO REVERSE', 10, '#98adc7');
+          this.menuText(leftX, atY(.59) + 35*previewScale + 43, VEHICLES[GarageSelection.id].canFly ? 'GAS / BRAKE: THRUSTERS IN AIR' : 'GAS TO DRIVE · BRAKE TO REVERSE', 10, '#b8abc4');
           const buttonHeight = clamp(contentHeight*.14, 48, 64), buttonWidth = Math.min(contentWidth*.34,320);
-          this.menuButton('play', rightX, atY(.40), buttonWidth, buttonHeight, this.menuReady ? 'PLAY' : 'LOADING…', () => this.openGarage(false), true);
-          this.menuButton('tutorial', rightX, atY(.62), buttonWidth, buttonHeight, 'TUTORIAL', () => this.openGarage(true));
-          if (h > 500) this.menuText(w*.5, h-inset.bottom-25, 'CHASE THE HORIZON. MAKE EVERY LANDING COUNT.', 9, '#8499b3');
+          // Keep the original right-hand column and spacing; center on Y only.
+          const centerY = atY(.5), row = contentHeight*.22;
+          this.menuButton('play',rightX,centerY-row,buttonWidth,buttonHeight,'PLAY',()=>this.openGarage(false),true);
+          this.menuButton('tutorial',rightX,centerY,buttonWidth,buttonHeight,'TUTORIAL',()=>this.openGarage(true));
+          const board=this.menuButton('leaderboard',rightX,centerY+row,buttonWidth,buttonHeight,'🏆 LEADERBOARD',()=>this.openLeaderboard());
+          if(!snapBridge.supports('leaderboards')||snapBridge.leaderboardOpening)board.disableInteractive().setAlpha(.5);
+          if (h > 500) this.menuText(w*.5, h-inset.bottom-25, 'CHASE THE HORIZON. MAKE EVERY LANDING COUNT.', 9, '#b8abc4');
         }
       }
     }
     Object.assign(WelcomeScene.prototype,Onboarding.garageMethods);
+
+    // Gameplay-only procedural artwork. No Matter bodies, input, random-number
+    // state, timers, or changes to terrain sampling / camera follow live here.
+    class HalloweenScenery {
+      static seed(cell, salt = 0) {
+        let n = Math.imul((cell | 0) ^ (salt * 374761393), 668265263);
+        n = Math.imul(n ^ (n >>> 13), 1274126177);
+        return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+      }
+
+      constructor(scene) {
+        this.scene = scene;
+        this.clock = 0;
+        this.elapsed = 0;
+        // One tiny shared gradient, reused through every restart and vehicle.
+        const key = 'summit-halloween-sky-v1';
+        if (!scene.textures.exists(key)) {
+          const texture = scene.textures.createCanvas(key, 32, 256);
+          const ctx = texture.context, gradient = ctx.createLinearGradient(0, 0, 0, 256);
+          gradient.addColorStop(0, '#080d23');
+          gradient.addColorStop(.48, '#211a3b');
+          gradient.addColorStop(1, '#493049');
+          ctx.fillStyle = gradient; ctx.fillRect(0, 0, 32, 256); texture.refresh();
+        }
+        this.sky = scene.add.image(0, 0, key).setScrollFactor(0).setDepth(-60);
+        this.moon = scene.add.graphics().setScrollFactor(0).setDepth(-59);
+        this.scenery = scene.add.graphics().setScrollFactor(0).setDepth(-58);
+        this.resize();
+      }
+
+      resize() {
+        const s = this.scene, z = s.cameras.main.zoom;
+        this.width = s.scale.width / z; this.height = s.scale.height / z;
+        this.x = (s.scale.width - this.width) / 2;
+        this.y = (s.scale.height - this.height) / 2;
+        // Overscan avoids one-pixel seams at fractional viewport sizes / DPR.
+        this.sky.setPosition(s.scale.width / 2, s.scale.height / 2)
+          .setDisplaySize(this.width + 8, this.height + 8);
+        this.moon.setPosition(this.x, this.y);
+        this.scenery.setPosition(this.x, this.y);
+        const g = this.moon, x = this.width * .61, y = this.height * .22;
+        const r = Math.min(this.height * .105, this.width * .075);
+        g.clear();
+        g.fillStyle(0xbeb3dc, .025).fillCircle(x, y, r * 1.9);
+        g.fillStyle(0xd7cce4, .04).fillCircle(x, y, r * 1.48);
+        g.fillStyle(0xe4dfd2, .96).fillCircle(x, y, r);
+        g.fillStyle(0xb1aabd, .19);
+        for (const [dx, dy, size] of [[-.34, -.24, .21], [.26, .18, .27], [-.12, .5, .12], [.43, -.4, .1]])
+          g.fillCircle(x + dx * r, y + dy * r, size * r);
+        this.update(0, true);
+      }
+
+      ridge(x, layer) {
+        return this.height * (.61 + layer * .09) +
+          Math.sin(x * .0018 + layer * 2) * this.height * .065 +
+          Math.sin(x * .0041 + .7) * this.height * .025;
+      }
+
+      update(seconds, force = false) {
+        this.clock += seconds;
+        this.elapsed += seconds;
+        // Drift can idle at 20 Hz, but camera motion refreshes immediately so
+        // parallax never steps at 20 Hz during high-speed driving or flight.
+        // Reuse draw buffers; never retain distant objects/world history.
+        const camera = this.scene.cameras.main;
+        const moved = Math.abs(camera.scrollX - (this.cameraX ?? camera.scrollX)) +
+          Math.abs(camera.scrollY - (this.cameraY ?? camera.scrollY)) > .35 / camera.zoom;
+        if (!force && this.elapsed < .05 && !moved) return;
+        this.elapsed = 0;
+        this.cameraX = camera.scrollX; this.cameraY = camera.scrollY;
+        const s = this.scene, c = s.cameras.main, w = this.width, h = this.height;
+        const left = c.scrollX + s.scale.width / 2 - w / 2;
+        const g = this.scenery, t = this.clock;
+        g.clear();
+        // Faint stars, stable in sky space; deliberately no blinking/twinkle.
+        for (let i = 0; i < 34; i++) {
+          const x = HalloweenScenery.seed(i, 1) * w, y = HalloweenScenery.seed(i, 2) * h * .5;
+          g.fillStyle(0xc5bbd8, .14).fillCircle(x, y, 1.1 + HalloweenScenery.seed(i, 3));
+        }
+        for (let layer = 0; layer < 3; layer++) {
+          const scroll = left * [.10, .22, .37][layer];
+          const vertical = c.scrollY * [.025, .045, .07][layer];
+          const colour = [0x15172b, 0x211e34, 0x2b2339][layer];
+          const step = Math.max(64, w / 100);
+          g.fillStyle(colour, 1).beginPath().moveTo(-8, h + 8);
+          for (let x = -8; x <= w + step; x += step)
+            g.lineTo(x, this.ridge(x + scroll, layer) - vertical);
+          g.lineTo(w + step, h + 8).closePath().fillPath();
+          // World-cell anchored silhouettes scroll continuously in either
+          // direction. Nothing re-rolls when a tile re-enters the camera.
+          const spacing = layer === 2 ? 330 : 510;
+          const first = Math.floor((scroll - 180) / spacing);
+          const last = Math.ceil((scroll + w + 180) / spacing);
+          for (let cell = first; cell <= last; cell++) {
+            const seed = HalloweenScenery.seed(cell, 12 + layer);
+            const worldX = cell * spacing + seed * 120, x = worldX - scroll;
+            const y = this.ridge(worldX, layer) - vertical + 10;
+            const kind = layer === 0 && cell % 7 === 0 ? 'house' :
+              (layer > 0 && seed > .66 ? 'grave' : 'tree');
+            HalloweenScenery.prop(g, kind, x, y, (.68 + seed * .5) * (layer === 0 ? .9 : 1), seed, true);
+          }
+        }
+        // Sparse, translucent cloud banks and low fog, not an opaque screen veil.
+        for (let i = 0; i < 5; i++) {
+          const span = w + 700;
+          const x = ((HalloweenScenery.seed(i, 30) * span + t * (5 + i) - left * .035) % span + span) % span - 350;
+          const y = h * (.16 + HalloweenScenery.seed(i, 31) * .38);
+          g.fillStyle(0x82718e, .055).fillEllipse(x, y, 320 + i * 54, 38 + i * 7);
+          g.fillEllipse(x + 100, y + 9, 310, 35);
+        }
+        for (let i = 0; i < 3; i++) {
+          const x = ((i * w / 2 + t * 4 - left * .05) % (w + 400) + w + 400) % (w + 400) - 200;
+          g.fillStyle(0x98819f, .035).fillEllipse(x, h * .82, w * .65, 52);
+        }
+        // Gentle flapping silhouettes, with constant opacity (no flashing).
+        for (let i = 0; i < 9; i++) {
+          const span = w + 120, seed = HalloweenScenery.seed(i, 42);
+          const x = ((seed * span + t * (8 + seed * 4) - left * .06) % span + span) % span - 60;
+          const y = h * (.17 + HalloweenScenery.seed(i, 43) * .27) + Math.sin(t * .6 + i) * 8;
+          const size = 12 + seed * 12, flap = Math.sin(t * 2 + i) * size * .3;
+          g.fillStyle(0x0b0e20, .77).fillEllipse(x, y, size * .3, size * .45);
+          g.fillTriangle(x, y, x - size, y - size * .25 - flap, x - size * .42, y + size * .18);
+          g.fillTriangle(x, y, x + size, y - size * .25 - flap, x + size * .42, y + size * .18);
+        }
+      }
+
+      // Shared little vector motifs. All coordinates are visual-only.
+      static prop(g, kind, x, y, scale, seed, distant = false) {
+        g.save().translateCanvas(x, y).scaleCanvas(scale, scale);
+        const dark = distant ? 0x101321 : 0x181520;
+        if (kind === 'tree' || kind === 'branch') {
+          const height = kind === 'branch' ? 40 : 125;
+          g.lineStyle(kind === 'branch' ? 4 : 7, dark, 1);
+          const line = (a,b,c,d) => g.lineBetween(a,b,c,d);
+          line(0, 0, -7, -height * .45); line(-7, -height * .45, 3, -height * .78);
+          line(3, -height * .78, -5, -height);
+          g.lineStyle(4, dark, 1);
+          line(-4,-height*.5,-29,-height*.68); line(-29,-height*.68,-35,-height*.9);
+          line(-29,-height*.68,-48,-height*.74); line(1,-height*.76,27,-height*.86);
+          line(27,-height*.86,36,-height); line(-2,-height*.42,29,-height*.57);
+          line(29,-height*.57,42,-height*.55);
+        } else if (kind === 'house') {
+          g.fillStyle(dark, 1).fillRect(-57, -72, 103, 72);
+          g.fillTriangle(-68,-70,-21,-118,51,-70);
+          g.fillRect(23,-112,30,76).fillTriangle(15,-110,42,-145,61,-110);
+          g.fillRect(-45,-125,9,26);
+          g.fillStyle(0x92704e, .55);
+          for (const [a,b] of [[-37,-56],[-9,-56],[22,-53],[34,-99]]) g.fillRect(a,b,8,13);
+          g.fillStyle(0x090c18, 1).fillRect(-11,-30,18,30);
+          g.lineStyle(2, dark, 1).lineBetween(-65,0,60,0);
+        } else if (kind === 'grave') {
+          g.fillStyle(distant ? dark : 0x56505f, 1).fillRoundedRect(-15,-43,30,43,9);
+          g.lineStyle(3, distant ? 0x282638 : 0x2c2737, 1).lineBetween(0,-32,0,-14).lineBetween(-7,-25,7,-25);
+          g.fillStyle(dark, .6).fillEllipse(0,0,42,7);
+        } else if (kind === 'pumpkin') {
+          // Squat orange lobes and a stem, never a red rectangular fuel can.
+          g.fillStyle(0x9b542a, 1).fillEllipse(-10,-14,23,26).fillEllipse(10,-14,23,26);
+          g.fillStyle(0xb46831, 1).fillEllipse(0,-15,26,29);
+          g.lineStyle(2,0x784322,.8).lineBetween(-7,-26,-9,-5).lineBetween(7,-26,9,-5);
+          g.fillStyle(0x514c32,1).fillRect(-3,-35,6,9);
+          g.fillStyle(0x2b2024,1).fillTriangle(-11,-17,-4,-17,-8,-23).fillTriangle(4,-17,11,-17,8,-23);
+          g.fillTriangle(-7,-10,7,-10,0,-6);
+        } else if (kind === 'skull') {
+          g.fillStyle(0xb2a69b,.9).fillEllipse(0,-12,27,23).fillRect(-8,-8,16,9);
+          g.fillStyle(0x302832,1).fillCircle(-6,-14,4).fillCircle(6,-14,4).fillTriangle(-2,-7,2,-7,0,-10);
+          g.lineStyle(2,0x51434a,1).lineBetween(-4,-4,-4,1).lineBetween(3,-4,3,1);
+        } else if (kind === 'bones') {
+          g.lineStyle(5,0x9c9088,.8).lineBetween(-20,-4,21,-17).lineBetween(-17,-20,19,-1);
+          g.fillStyle(0x9c9088,.8);
+          for (const [a,b] of [[-21,-4],[22,-17],[-18,-20],[20,-1]]) g.fillCircle(a,b,4);
+        } else if (kind === 'fence') {
+          g.lineStyle(4,0x48404b,1).lineBetween(-65,-32,65,-32).lineBetween(-65,-15,65,-15);
+          for (let i=-60;i<=60;i+=24) {
+            g.fillStyle(0x3d3541,1).fillRect(i-3,-45,6,48).fillTriangle(i-4,-44,i+4,-44,i,-51);
+          }
+        } else if (kind === 'lantern') {
+          g.lineStyle(4,dark,1).lineBetween(18,0,15,-68).lineBetween(15,-68,-4,-68).lineBetween(-4,-68,-4,-57);
+          // Constant dim light; no tweened alpha, pulses, or additive blending.
+          g.fillStyle(0xd1833d,.065).fillCircle(-4,-44,31);
+          g.fillStyle(0x47302c,1).fillRect(-14,-58,20,28);
+          g.fillStyle(0xc18847,.65).fillRect(-11,-54,14,19);
+          g.lineStyle(2,0x332730,1).strokeRect(-14,-58,20,28).lineBetween(-4,-56,-4,-32);
+          g.fillStyle(dark,1).fillTriangle(-17,-58,9,-58,-4,-66);
+        }
+        g.restore();
+      }
+
+      static drawTrack(scene, points, g, bottom) {
+        g.clear();
+        g.fillStyle(0x251c25,1).beginPath().moveTo(points[0].x,points[0].y);
+        for(let i=1;i<points.length;i++)g.lineTo(points[i].x,points[i].y);
+        g.lineTo(points.at(-1).x,bottom).lineTo(points[0].x,bottom).closePath().fillPath();
+        const band = (top, low, colour) => {
+          g.fillStyle(colour,1).beginPath().moveTo(points[0].x,points[0].y+top);
+          for(let i=1;i<points.length;i++)g.lineTo(points[i].x,points[i].y+top);
+          for(let i=points.length-1;i>=0;i--)g.lineTo(points[i].x,points[i].y+low);
+          g.closePath().fillPath();
+        };
+        band(0,25,0x191721); band(25,86,0x392c40); band(86,166,0x2b252f); band(166,255,0x33252d);
+        const start=points[0].x,end=points.at(-1).x;
+        // Use the existing sampled visual polyline, not a different hill curve.
+        const roadY = x => {
+          const index=clamp(Math.floor((x-start)/GAME.terrainStep),0,points.length-2);
+          const a=points[index],b=points[index+1];
+          return a.y+(b.y-a.y)*clamp((x-a.x)/(b.x-a.x),0,1);
+        };
+        for(let x=Math.ceil((start+18)/117)*117;x<end-20;x+=117){
+          const seed=HalloweenScenery.seed(Math.floor(x/117),71),y=roadY(x)+8;
+          g.lineStyle(1.5,0x655568,.48).beginPath().moveTo(x-12,y).lineTo(x-3,y+4)
+            .lineTo(x+3,y+2).lineTo(x+12,y+8).moveTo(x+3,y+2).lineTo(x+5,y+11).strokePath();
+          g.fillStyle(0x625160,.22).fillEllipse(x+28,y+49+seed*100,13+seed*9,3);
+        }
+        const kinds=['pumpkin','skull','bones','grave','fence','lantern','tree','branch'];
+        // Three decorations per 960px chunk. They share its Graphics object and
+        // are destroyed by the existing chunk-pruning code, with zero new bodies.
+        for(let slot=0;slot<3;slot++){
+          const cell=Math.round(start/GAME.terrainChunkWidth)*3+slot;
+          const seed=HalloweenScenery.seed(cell,90),x=start+135+slot*310+seed*35;
+          const kind=kinds[Math.floor(HalloweenScenery.seed(cell,91)*kinds.length)];
+          const size=.78+HalloweenScenery.seed(cell,92)*.35;
+          const tall=kind==='tree'?130:kind==='lantern'?72:kind==='fence'?55:kind==='grave'?48:40;
+          let floor=-Infinity;
+          for(let dx=-78;dx<=78;dx+=13)floor=Math.max(floor,roadY(x+dx));
+          // The complete prop, including its tallest tip, is BELOW the lowest
+          // road point across its footprint. Never in the tire/chassis path.
+          const base=floor+32+tall*size;
+          HalloweenScenery.prop(g,kind,x,base,size,seed);
+        }
+        // Preserve the exact sampled edge, with a readable moonlit rim.
+        g.lineStyle(11,0x14131e,1).beginPath().moveTo(points[0].x,points[0].y);
+        for(let i=1;i<points.length;i++)g.lineTo(points[i].x,points[i].y);
+        g.strokePath();g.lineStyle(5,0x81718f,1).strokePath();
+        g.lineStyle(1.5,0xb9a9c5,.8).strokePath();
+      }
+
+      destroy() {
+        this.sky.destroy(); this.moon.destroy(); this.scenery.destroy();
+        this.scene = null;
+      }
+    }
 
     class DriveScene extends Phaser.Scene {
       constructor() {
@@ -1085,14 +1523,16 @@
         };
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.add.text = textFactory; });
         this.gameOver = false;
+        this.leaderboardRunToken = data.tutorialResume?.personalRun || HighScore.beginRun();
         this.userPaused = false;
-        this.orientationBlocked = Landscape.blocked;
         this.controlsBlockedUntilRelease = false;
         this.resultData = null;
         this.originalDisplayList = this.add.displayList;
         this.worldLayer = this.add.layer().setDepth(0);
         this.uiLayer = this.add.layer().setDepth(1000);
         this.add.displayList = this.worldLayer;
+        // Both cameras keep their original landscape orientation; their combined
+        // output rotates together in the presentation wrapper.
         this.cameras.main.setZoom(VIEW.zoom);
         this.uiCamera = this.cameras.add(0, 0, this.scale.width, this.scale.height, false, 'interface');
         this.cameras.main.ignore(this.uiLayer);
@@ -1262,6 +1702,8 @@
       }
 
       onShutdown() {
+        this.halloween?.destroy();
+        this.halloween = null;
         this.runGuide?.destroy();
         this.runGuide = null;
         this.unbindPauseKeys?.();
@@ -1291,27 +1733,11 @@
       }
 
       createBackdrop() {
-        this.backdrop = this.add.graphics().setScrollFactor(0).setDepth(-30);
-        this.drawBackdrop();
+        this.halloween = new HalloweenScenery(this);
       }
 
       drawBackdrop() {
-        const zoom = this.cameras.main.zoom;
-        const w = this.scale.width / zoom;
-        const h = this.scale.height / zoom;
-        const g = this.backdrop;
-        g.setPosition((this.scale.width-w)*.5, (this.scale.height-h)*.5);
-        g.clear();
-        g.fillStyle(GAME.colors.sky, 1).fillRect(0, 0, w, h);
-        g.fillStyle(0xffd46a, 0.9).fillCircle(w * 0.79, h * 0.2, Math.min(w, h) * 0.085);
-        g.fillStyle(GAME.colors.farHill, 1);
-        g.beginPath().moveTo(0, h * 0.72);
-        g.lineTo(w * 0.24, h * 0.48).lineTo(w * 0.42, h * 0.68)
-          .lineTo(w * 0.68, h * 0.38).lineTo(w, h * 0.69).lineTo(w, h).lineTo(0, h).closePath().fillPath();
-        g.fillStyle(GAME.colors.nearHill, 1);
-        g.beginPath().moveTo(0, h * 0.78);
-        g.lineTo(w * 0.30, h * 0.57).lineTo(w * 0.52, h * 0.75)
-          .lineTo(w * 0.84, h * 0.53).lineTo(w, h * 0.69).lineTo(w, h).lineTo(0, h).closePath().fillPath();
+        this.halloween?.resize();
       }
 
       terrainY(x) {
@@ -1403,15 +1829,7 @@
       }
 
       drawTerrainGraphics(points, graphics, bottom) {
-        graphics.clear();
-        graphics.fillStyle(GAME.colors.soil, 1);
-        graphics.beginPath().moveTo(points[0].x, points[0].y);
-        for (let i = 1; i < points.length; i++) graphics.lineTo(points[i].x, points[i].y);
-        graphics.lineTo(points[points.length - 1].x, bottom).lineTo(points[0].x, bottom).closePath().fillPath();
-        graphics.lineStyle(10, GAME.colors.grassEdge, 1).beginPath().moveTo(points[0].x, points[0].y);
-        for (let i = 1; i < points.length; i++) graphics.lineTo(points[i].x, points[i].y);
-        graphics.strokePath();
-        graphics.lineStyle(5, GAME.colors.grass, 1).strokePath();
+        HalloweenScenery.drawTrack(this, points, graphics, bottom);
       }
 
       createTerrainChunk(chunkX) {
@@ -1719,7 +2137,7 @@
           stroke: '#0b1023', strokeThickness: 6
         }).setOrigin(1, 0).setScrollFactor(0).setDepth(101);
         this.scoreText = this.add.text(0, 0, 'SCORE  0', {
-          fontFamily: 'Arial, sans-serif', fontSize: '13px', fontStyle: '900', color: '#60e6ef',
+          fontFamily: 'Arial, sans-serif', fontSize: '13px', fontStyle: '900', color: '#b7cf8b',
           stroke: '#0b1023', strokeThickness: 4
         }).setOrigin(1, 0).setScrollFactor(0).setDepth(101);
         this.highScoreText = this.add.text(0, 0, `👑 HIGH SCORE: ${HighScore.value}`, {
@@ -1767,9 +2185,10 @@
         const left = this.insets.left + 16;
         const width = Math.min(240, (this.scale.width-this.insets.left-this.insets.right)*.31);
         const amount = clamp(this.fuel / this.vehicle.spec.fuelCapacity, 0, 1);
-        const color = amount < 0.25 ? GAME.colors.danger : amount < 0.5 ? GAME.colors.fuel : GAME.colors.cyan;
+        const color = amount < 0.25 ? GAME.colors.danger : amount < 0.5 ? 0xde8645 : 0xb7cf8b;
         g.clear();
-        g.fillStyle(GAME.colors.ink, 0.88).fillRoundedRect(left, top, width, 16, 8);
+        g.fillStyle(0x20182f, 0.94).fillRoundedRect(left, top, width, 16, 8);
+        g.lineStyle(1,0x79566d,.9).strokeRoundedRect(left,top,width,16,8);
         if (amount > 0) g.fillStyle(color, 1).fillRoundedRect(left + 3, top + 3, (width - 6) * amount, 10, 5);
       }
 
@@ -1788,6 +2207,7 @@
       createGiveUpPrompt() {
         const background = this.add.rectangle(0, 0, 210, 58, GAME.colors.cream)
           .setStrokeStyle(5, GAME.colors.ink).setInteractive({ useHandCursor: true });
+        HalloweenUI.button(background, true);
         const text = this.add.text(0, 0, 'STUCK?  GIVE UP', {
           fontFamily: 'Arial, sans-serif', fontSize: '16px', fontStyle: '900', color: '#0b1023'
         }).setOrigin(0.5);
@@ -1823,10 +2243,11 @@
       }
 
       overlayButton(root, id, x, y, width, label, action, primary = false) {
-        const hit = this.add.rectangle(x,y,width,50,primary?GAME.colors.cyan:0x243650)
-          .setStrokeStyle(2,primary?0x9cf7fa:0x586780).setInteractive({useHandCursor:true});
+        const hit = this.add.rectangle(x,y,width,50,primary?GAME.colors.cyan:0x352541)
+          .setStrokeStyle(2,primary?0xf6c584:0x79566d).setInteractive({useHandCursor:true});
         const text = this.add.text(x,y,label,{fontFamily:'Arial, sans-serif',fontSize:'16px',fontStyle:'900',color:primary?'#0b1023':'#fff4cf'})
           .setOrigin(.5);
+        HalloweenUI.button(hit, primary);
         root.add([hit,text]);
         hit.on('pointerdown',(_p,_x,_y,event)=>event.stopPropagation());
         hit.on('pointerup',(_p,_x,_y,event)=>{event.stopPropagation();action();});
@@ -1835,8 +2256,9 @@
       }
 
       createPauseMenu() {
-        const hit=this.add.rectangle(0,0,44,44,0x17253d).setStrokeStyle(2,0x586780).setInteractive({useHandCursor:true});
+        const hit=this.add.rectangle(0,0,44,44,0x20182f).setStrokeStyle(2,0x79566d).setInteractive({useHandCursor:true});
         const label=this.add.text(0,0,'Ⅱ',{fontFamily:'Arial, sans-serif',fontSize:'24px',color:'#fff4cf',fontStyle:'900'}).setOrigin(.5);
+        HalloweenUI.button(hit);
         this.pauseButton=this.add.container(0,0,[hit,label]).setScrollFactor(0).setDepth(175);
         this.uiLayer.add(this.pauseButton);
         hit.on('pointerdown',(_p,_x,_y,event)=>{event.stopPropagation();if(!this.gameOver)this.setUserPaused(!this.userPaused);});
@@ -1854,16 +2276,9 @@
         this.runGuide?.notifyPause(paused);
       }
 
-      setOrientationBlocked(blocked) {
-        if(this.orientationBlocked===blocked)return;
-        this.orientationBlocked=blocked;
-        this.controlsBlockedUntilRelease=true;
-        this.refreshPauseState();
-      }
-
       refreshPauseState() {
-        this.vehicleAudio?.setPaused(this.gameOver || this.userPaused || this.orientationBlocked);
-        if(this.gameOver||this.userPaused||this.orientationBlocked)this.matter.world.pause();
+        this.vehicleAudio?.setPaused(this.gameOver || this.userPaused);
+        if(this.gameOver||this.userPaused)this.matter.world.pause();
         else this.matter.world.resume();
       }
 
@@ -1887,8 +2302,9 @@
         dim.on('pointerup',(pointer,_x,_y,event)=>{event.stopPropagation();if(outsidePointers.delete(pointer.id))this.setUserPaused(false);});
         dim.on('pointerupoutside',pointer=>outsidePointers.delete(pointer.id));
         const panel=root.panel=this.add.container(animate?w-i.right:left,top);root.add(panel);
-        const background=this.add.rectangle(panelW/2,panelH/2,panelW,panelH,0x17253d,.97)
-          .setStrokeStyle(1,0x586780).setInteractive();panel.add(background);
+        const background=this.add.rectangle(panelW/2,panelH/2,panelW,panelH,0x20182f,.97)
+          .setStrokeStyle(1,0x79566d).setInteractive();panel.add(background);
+        HalloweenUI.corners(this,panel,panelW/2,panelH/2,panelW,panelH);
         for(const eventName of ['pointerdown','pointerup'])background.on(eventName,(_p,_x,_y,event)=>event.stopPropagation());
         root.buttons={};
         const rows=[['resume','RESUME',()=>this.setUserPaused(false)],
@@ -1897,13 +2313,14 @@
           ['home','HOME',()=>this.scene.start('welcome',{view:'welcome'})]];
         rows.forEach(([id,label,action],index)=>{
           const y=6+rowH*(index+.5);
-          const hit=this.add.rectangle(panelW/2,y,panelW-12,rowH,0x243650,index===0?.75:.25)
+          const hit=this.add.rectangle(panelW/2,y,panelW-12,rowH,0x352541,index===0?.75:.25)
             .setInteractive({useHandCursor:true});
-          const text=this.add.text(20,y,label,{fontFamily:'Arial, sans-serif',fontSize:'15px',fontStyle:'900',color:index===0?'#60e6ef':'#fff4cf'}).setOrigin(0,.5);
+          const text=this.add.text(20,y,label,{fontFamily:'Arial, sans-serif',fontSize:'15px',fontStyle:'900',color:index===0?'#b7cf8b':'#fff4cf'}).setOrigin(0,.5);
+          HalloweenUI.button(hit);
           panel.add([hit,text]);root.buttons[id]=hit;
           hit.on('pointerdown',(_p,_x,_y,event)=>event.stopPropagation());
           hit.on('pointerup',(_p,_x,_y,event)=>{event.stopPropagation();action();});
-          if(index<rows.length-1)panel.add(this.add.rectangle(panelW/2,6+rowH*(index+1),panelW-32,1,0x586780,.4));
+          if(index<rows.length-1)panel.add(this.add.rectangle(panelW/2,6+rowH*(index+1),panelW-32,1,0x79566d,.4));
         });
         if(animate)this.tweens.add({targets:panel,x:left,duration:170,ease:'Cubic.easeOut'});
         const replayWidth=Math.min(224,Math.max(180,left-i.left-24));
@@ -2013,20 +2430,23 @@
         const left = this.insets.left + radius + 20, right = w - this.insets.right - radius - 20;
         this.controlGraphics.clear();
         this.controlGraphics.fillStyle(0x0b1023, leftDown ? 0.62 : 0.32).fillCircle(left, y, radius);
-        this.controlGraphics.lineStyle(3, 0xffffff, leftDown ? 0.85 : 0.34).strokeCircle(left, y, radius);
+        this.controlGraphics.lineStyle(3, 0xde8645, leftDown ? 0.85 : 0.34).strokeCircle(left, y, radius);
         this.controlGraphics.fillStyle(0x0b1023, rightDown ? 0.62 : 0.32).fillCircle(right, y, radius);
-        this.controlGraphics.lineStyle(3, 0xffffff, rightDown ? 0.85 : 0.34).strokeCircle(right, y, radius);
+        this.controlGraphics.lineStyle(3, 0xb7cf8b, rightDown ? 0.85 : 0.34).strokeCircle(right, y, radius);
         this.leftLabel.setPosition(left, y);
         this.rightLabel.setPosition(right, y);
       }
 
       getInput() {
         // Leave scene input enabled for Retry/Home, but never feed vehicle controls.
-        if (this.gameOver || this.userPaused || this.orientationBlocked) return { left: false, right: false };
+        if (this.gameOver || this.userPaused) return { left: false, right: false };
         let left = !!(this.keys?.A.isDown || this.keys?.LEFT.isDown);
         let right = !!(this.keys?.D.isDown || this.keys?.RIGHT.isDown || this.keys?.SPACE.isDown);
         for (const pointer of this.input.manager.pointers) {
           if (!pointer.isDown) continue;
+          // Window-level touch listeners also see letterbox/outside drags.
+          // Only the displayed landscape frame contains driving controls.
+          if(pointer.x<0||pointer.x>this.scale.width||pointer.y<0||pointer.y>this.scale.height)continue;
           if (pointer.x < this.scale.width * 0.5) left = true;
           else right = true;
         }
@@ -2502,7 +2922,7 @@
         this.updateScoreHud();
         const popup = this.add.text(this.scale.width * 0.5, this.insets.top + 95,
           `AIRTIME ${seconds.toFixed(1)}s  +${points}`, {
-            fontFamily: 'Arial, sans-serif', fontSize: '18px', fontStyle: '900', color: '#60e6ef',
+            fontFamily: 'Arial, sans-serif', fontSize: '18px', fontStyle: '900', color: '#b7cf8b',
             stroke: '#0b1023', strokeThickness: 5
           }).setOrigin(0.5).setScrollFactor(0).setDepth(160);
         this.uiLayer.add(popup);
@@ -2536,7 +2956,7 @@
       updateScoreHud() {
         const total=Math.max(0,Math.floor(this.distance/GAME.distanceScoreDivisor))+this.bonusPoints;
         this.scoreText.setText(`SCORE  ${total}`);
-        HighScore.record(total);
+        HighScore.record(total, this.leaderboardRunToken);
         return total;
       }
 
@@ -2820,7 +3240,7 @@
       }
 
       recoverTutorialVehicle() {
-        if(!this.runGuide?.active||this.gameOver||this.userPaused||this.orientationBlocked||
+        if(!this.runGuide?.active||this.gameOver||this.userPaused||
           this.tutorialRestartPending||this.fuel<=0||this.physicsClock<this.tutorialRecoveryUntil)return false;
         const {spec,chassis,wheels,bodies}=this.vehicle;
         const current=chassisOrigin(chassis,spec),rear=vehicleAxleX(spec,0),front=vehicleAxleX(spec,1);
@@ -2895,17 +3315,17 @@
 
       restartTutorialIfEmpty() {
         if(this.tutorialRestartPending)return true;
-        if(!this.runGuide?.active||this.fuel>0||this.gameOver||this.userPaused||this.orientationBlocked)return false;
+        if(!this.runGuide?.active||this.fuel>0||this.gameOver||this.userPaused)return false;
         this.tutorialRestartPending=true;
         const earned={};
         for(const key of ['bonusPoints','flipCount','frontFlipCount','backFlipCount','airtimePoints'])earned[key]=this[key];
         this.scene.restart({vehicleId:this.vehicleId,tutorial:true,
-          tutorialResume:{guide:this.runGuide.snapshot(),earned}});
+          tutorialResume:{guide:this.runGuide.snapshot(),earned,personalRun:this.leaderboardRunToken}});
         return true;
       }
 
       checkFailStates(delta, contactState, gameplayDelta = delta) {
-        if(this.gameOver||this.userPaused||this.orientationBlocked)return;
+        if(this.gameOver||this.userPaused)return;
         if(this.restartTutorialIfEmpty())return;
         const tutorial=this.runGuide?.active;
         if(tutorial&&contactState?.upsideDown&&this.hasRealTerrainContact())this.recoverTutorialVehicle();
@@ -2962,7 +3382,7 @@
           this.bestDistance = finalDistance;
           this.snapBridge.saveBest(finalDistance);
         }
-        this.snapBridge.submitScore(finalDistance);
+        HighScore.finishRun(finalScore, this.leaderboardRunToken);
 
         this.pauseButton.setVisible(false);
         this.destroyPauseMenu();
@@ -2979,12 +3399,13 @@
         const x=i.left+cw/2,y=i.top+ch/2,top=y-ph/2,bottom=y+ph/2;
         const root=this.resultRoot=this.add.container(0,0).setScrollFactor(0).setDepth(400);this.uiLayer.add(root);
         root.add(this.add.rectangle(w/2,h/2,w,h,0x080b18,.20));
-        root.add(this.add.rectangle(x,y,pw,ph,0x17253d,.90).setStrokeStyle(2,0x60e6ef));
+        root.add(this.add.rectangle(x,y,pw,ph,0x20182f,.90).setStrokeStyle(2,0xb7cf8b));
+        HalloweenUI.corners(this,root,x,y,pw,ph);
         const text=(xx,yy,value,size,color='#fff4cf')=>{const item=this.add.text(xx,yy,value,{fontFamily:'Arial, sans-serif',fontSize:size+'px',fontStyle:'900',color,align:'center'}).setOrigin(.5);root.add(item);return item;};
         text(x,top+22,'GAME OVER',23);
-        text(x,top+44,reason,12,'#98adc7');
+        text(x,top+44,reason,12,'#b8abc4');
         text(x,top+68,finalDistance+' m   ·   '+this.flipCount+' FLIPS',16);
-        text(x,top+91,'SCORE  '+finalScore,21,'#60e6ef');
+        text(x,top+91,'SCORE  '+finalScore,21,'#b7cf8b');
         text(x,top+112,'👑 HIGH SCORE: '+HighScore.value,12,'#ffdf75');
         this.overlayButton(root,'retry',x,bottom-86,pw-24,'RETRY',()=>this.scene.restart({vehicleId:this.vehicleId,tutorial:this.runGuide?.active}),true);
         this.menuReturnButton=this.overlayButton(root,'home',x-(pw-12)/4,bottom-28,(pw-36)/2,'HOME',()=>this.scene.start('welcome',{view:'welcome'}));
@@ -3003,7 +3424,7 @@
         this.renderPauseMenu();
         this.runGuide?.layout();
         if(this.resultData)this.renderGameOver();
-        Landscape.sync();
+        LaunchIntro.sync();
       }
 
       updateCamera(deltaSeconds) {
@@ -3036,7 +3457,7 @@
       }
 
       applyVehicleForces(event) {
-        if (this.gameOver || this.userPaused || this.orientationBlocked || !this.vehicle) return;
+        if (this.gameOver || this.userPaused || !this.vehicle) return;
         // One application per real Matter step, even when rendering at 30/120Hz.
         // Contact from the preceding solved step controls traction, never grace.
         const seconds = event.delta / 1000;
@@ -3050,7 +3471,7 @@
       }
 
       update(_time, rawDelta) {
-        if (this.gameOver || this.userPaused || this.orientationBlocked || this.tutorialRestartPending) return;
+        if (this.gameOver || this.userPaused || this.tutorialRestartPending) return;
         // UI/fuel use elapsed render time; vehicle forces run on Matter steps.
         const delta = Math.min(rawDelta, 50);
         this.physicsClock += delta;
@@ -3129,6 +3550,7 @@
         this.layoutControls(input.left, input.right);
 
         this.updateCamera(delta / 1000);
+        this.halloween.update(delta / 1000);
         this.createTerrainAround(carX);
         this.spawnFuelAhead(carX);
         this.pruneTerrain(carX);
@@ -3139,22 +3561,23 @@
       }
     }
 
-    const initialHeight = Math.max(640, window.innerHeight);
+    // Swapping the viewport must not change authored terrain or world bounds.
+    const initialHeight = Math.max(640, Math.min(Viewport.measure().width,Viewport.measure().height));
     DriveScene.prototype.initialHeight = initialHeight;
 
     const snapBridge = new SnapBridge();
     GarageSelection.loadLocal();
-    HighScore.loadLocal();
-    window.addEventListener('pagehide',()=>HighScore.flush());
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)HighScore.flush();});
+    window.addEventListener('pagehide',()=>{void HighScore.flush();});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)void HighScore.flush();});
     let selectionTimeout;
+    const snapReady = snapBridge.init().then(() => { HighScore.restore(snapBridge); });
     const selectionReady = Promise.race([
-      snapBridge.init().then(() => { HighScore.restore(snapBridge); return GarageSelection.restore(snapBridge); }),
+      snapReady.then(() => GarageSelection.restore(snapBridge)),
       new Promise(resolve => { selectionTimeout = setTimeout(() => { GarageSelection.revision++; resolve(); }, 1500); })
     ]).finally(() => clearTimeout(selectionTimeout));
 
     Viewport.sync();
-    const viewport = Viewport.measure();
+    const viewport = Viewport.layout();
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: 'game',
@@ -3165,7 +3588,9 @@
       antialias: true,
       roundPixels: false,
       render: { powerPreference: 'high-performance', antialiasGL: true },
-      scale: { mode: Phaser.Scale.RESIZE, autoCenter: Phaser.Scale.NO_CENTER, autoRound: false },
+      // Only Viewport.sync may resize. RESIZE would measure the rotated DOM
+      // bounds and accidentally restore a portrait logical canvas.
+      scale: { mode: Phaser.Scale.NONE, autoCenter: Phaser.Scale.NO_CENTER, autoRound: false },
       physics: {
         default: 'matter',
         matter: {

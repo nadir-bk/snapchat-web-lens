@@ -1,5 +1,5 @@
 {
-  "title": "Trail Scout \u00b7 reference-guided engine preview",
+  "title": "Trail Scout · reference-guided engine preview",
   "origin": "Original procedural synthesis; broad spectral reference only; no extracted audio used in exports.",
   "reference_analysis": {
     "source": "User-provided videoplayback.mp4; analysis only, no waveform samples reused.",
@@ -16,33 +16,33 @@
       "id": "idle_loop",
       "vehicle": "Trail Scout Jeep",
       "purpose": "idle loop",
-      "duration": 3.0,
+      "duration": 3,
       "loop": true,
       "wav": "audio/idle_loop.wav",
       "ogg": "audio/idle_loop.ogg",
       "sample_rate": 48000,
       "channels": 1,
       "character": "Reference-guided original engine: deep low-mid exhaust, slow rugged pulses and restrained mechanical rasp.",
-      "recommended_usage": "Stationary idle. Fade in over 60\u2013100 ms and reduce gain while driving."
+      "recommended_usage": "Stationary idle. Fade in over 60–100 ms and reduce gain while driving."
     },
     {
       "id": "torque_drive_loop",
       "vehicle": "Trail Scout Jeep",
       "purpose": "torque drive loop",
-      "duration": 3.0,
+      "duration": 3,
       "loop": true,
       "wav": "audio/torque_drive_loop.wav",
       "ogg": "audio/torque_drive_loop.ogg",
       "sample_rate": 48000,
       "channels": 1,
       "character": "Reference-guided original engine: deep low-mid exhaust, slow rugged pulses and restrained mechanical rasp.",
-      "recommended_usage": "Main low/mid-speed or uphill torque layer. Crossfade with idle/high by RPM over 120\u2013200 ms."
+      "recommended_usage": "Main low/mid-speed or uphill torque layer. Crossfade with idle/high by RPM over 120–200 ms."
     },
     {
       "id": "loaded_climb_loop",
       "vehicle": "Trail Scout Jeep",
       "purpose": "loaded climb loop",
-      "duration": 3.0,
+      "duration": 3,
       "loop": true,
       "wav": "audio/loaded_climb_loop.wav",
       "ogg": "audio/loaded_climb_loop.ogg",
@@ -76,19 +76,6 @@
       "channels": 1,
       "character": "Reference-guided original engine: deep low-mid exhaust, slow rugged pulses and restrained mechanical rasp.",
       "recommended_usage": "Short descending engine-braking tail on throttle release; crossfade back into idle."
-    },
-    {
-      "id": "driving_demo",
-      "vehicle": "Trail Scout Jeep",
-      "purpose": "driving demo",
-      "duration": 12.0,
-      "loop": false,
-      "wav": "audio/driving_demo.wav",
-      "ogg": "audio/driving_demo.ogg",
-      "sample_rate": 48000,
-      "channels": 1,
-      "character": "Reference-guided original engine: deep low-mid exhaust, slow rugged pulses and restrained mechanical rasp.",
-      "recommended_usage": "Audition only: 12-second sequence from idle to torque drive, loaded climb, release and idle. Use the separate loops in a future game integration."
     }
   ]
 }
