@@ -1,6 +1,6 @@
 # Summit Sprint — Snapchat Web Lens
 
-An original, landscape-first endless physics driving game built with Phaser 3 and Matter.js.
+An original, landscape-first endless physics driving game built with Phaser 3 and Matter.js inspired from the mobile game Hill Climb Racing.
 
 ## Run locally
 
