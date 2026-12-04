@@ -1,0 +1,295 @@
+{
+  "checks": [
+    {
+      "name": "GTR Garage does not load audition assets",
+      "pass": true
+    },
+    {
+      "name": "Gameplay loads five shared GTR/Pink assets and three loops",
+      "pass": true
+    },
+    {
+      "name": "Actual gas input starts acceleration",
+      "pass": true
+    },
+    {
+      "name": "Rapid presses are cooldown-limited and do not stack",
+      "pass": true,
+      "detail": {
+        "attacks": 1,
+        "voices": 0,
+        "tails": 0
+      }
+    },
+    {
+      "name": "New significant press after cooldown responds",
+      "pass": true
+    },
+    {
+      "name": "Meaningful braking replaces acceleration with brake",
+      "pass": true
+    },
+    {
+      "name": "Stationary brake does not trigger",
+      "pass": true
+    },
+    {
+      "name": "Meaningful throttle lift plays deceleration",
+      "pass": true
+    },
+    {
+      "name": "Idle/driving crossfade and modest high-speed pitch",
+      "pass": true,
+      "detail": [
+        [
+          {
+            "gain": 0.16490037739276886,
+            "rate": 0.9803044199943542
+          },
+          {
+            "gain": 0.00009345795115223154,
+            "rate": 0.9527626633644104
+          },
+          {
+            "gain": 0.000048753317969385535,
+            "rate": 0.9527626633644104
+          }
+        ],
+        [
+          {
+            "gain": 0.0001887043472379446,
+            "rate": 0.9895415306091309
+          },
+          {
+            "gain": 0.19629843533039093,
+            "rate": 0.9853852987289429
+          },
+          {
+            "gain": 0.052671439945697784,
+            "rate": 0.9853852987289429
+          }
+        ],
+        [
+          {
+            "gain": 1.4082537802551087e-7,
+            "rate": 1.0158799886703491
+          },
+          {
+            "gain": 0.0001466146350139752,
+            "rate": 1.0775798559188843
+          },
+          {
+            "gain": 0.22786909341812134,
+            "rate": 1.0775798559188843
+          }
+        ]
+      ]
+    },
+    {
+      "name": "Idle to maximum speed retains exactly one driving source with continuous modest pitch",
+      "pass": true,
+      "detail": [
+        {
+          "speed": 0,
+          "rate": 0.9768000245094299,
+          "count": 3,
+          "same": true
+        },
+        {
+          "speed": 0.1,
+          "rate": 0.9863523244857788,
+          "count": 3,
+          "same": true
+        },
+        {
+          "speed": 0.2,
+          "rate": 0.9991993308067322,
+          "count": 3,
+          "same": true
+        },
+        {
+          "speed": 0.3,
+          "rate": 1.0135077238082886,
+          "count": 3,
+          "same": true
+        },
+        {
+          "speed": 0.4,
+          "rate": 1.0269172191619873,
+          "count": 3,
+          "same": true
+        },
+        {
+          "speed": 0.5,
+          "rate": 1.0409033298492432,
+          "count": 3,
+          "same": true
+        },
+        {
+          "speed": 0.6,
+          "rate": 1.0549867153167725,
+          "count": 3,
+          "same": true
+        },
+        {
+          "speed": 0.7,
+          "rate": 1.068764090538025,
+          "count": 3,
+          "same": true
+        },
+        {
+          "speed": 0.8,
+          "rate": 1.0825822353363037,
+          "count": 3,
+          "same": true
+        },
+        {
+          "speed": 0.9,
+          "rate": 1.0952471494674683,
+          "count": 3,
+          "same": true
+        },
+        {
+          "speed": 1,
+          "rate": 1.0986429452896118,
+          "count": 3,
+          "same": true
+        }
+      ]
+    },
+    {
+      "name": "Sustained throttle retains loop sources and ends transient",
+      "pass": true
+    },
+    {
+      "name": "Shared master mute/volume governs GTR",
+      "pass": true,
+      "detail": {
+        "normal": 0.03149694204330444,
+        "muted": 0,
+        "half": 0.01605023257434368
+      }
+    },
+    {
+      "name": "Zero fuel fades powered sound",
+      "pass": true
+    },
+    {
+      "name": "Pause suspends audio",
+      "pass": true
+    },
+    {
+      "name": "Gesture resume retains loops",
+      "pass": true
+    },
+    {
+      "name": "Background visibility handler suspends audio",
+      "pass": true
+    },
+    {
+      "name": "Restart 0 cleans old sources",
+      "pass": true
+    },
+    {
+      "name": "Restart 1 cleans old sources",
+      "pass": true
+    },
+    {
+      "name": "Restart 2 cleans old sources",
+      "pass": true
+    },
+    {
+      "name": "Game Over stops session",
+      "pass": true
+    },
+    {
+      "name": "Garage switch to trail clears previous playback",
+      "pass": true
+    },
+    {
+      "name": "Gameplay isolation for trail",
+      "pass": true
+    },
+    {
+      "name": "Garage switch to electric clears previous playback",
+      "pass": true
+    },
+    {
+      "name": "Gameplay isolation for electric",
+      "pass": true
+    },
+    {
+      "name": "Garage switch to hotrod clears previous playback",
+      "pass": true
+    },
+    {
+      "name": "Gameplay isolation for hotrod",
+      "pass": true
+    },
+    {
+      "name": "Garage switch to pink clears previous playback",
+      "pass": true
+    },
+    {
+      "name": "Gameplay isolation for pink",
+      "pass": true
+    },
+    {
+      "name": "Garage switch to orange clears previous playback",
+      "pass": true
+    },
+    {
+      "name": "Gameplay isolation for orange",
+      "pass": true
+    },
+    {
+      "name": "Home clears preview",
+      "pass": true
+    },
+    {
+      "name": "OGG failure falls back to supplied WAV",
+      "pass": true,
+      "detail": [
+        "http://127.0.0.1:4178/assets/audio/gtr-racer/gtr-v1/audio/gtr_idle_loop.wav?v=gtr-two-speed-v2",
+        "http://127.0.0.1:4178/assets/audio/gtr-racer/gtr-v1/audio/gtr_low_loop.wav?v=gtr-two-speed-v2",
+        "http://127.0.0.1:4178/assets/audio/gtr-racer/gtr-v1/audio/gtr_low_mid_loop.wav?v=gtr-two-speed-v2",
+        "http://127.0.0.1:4178/assets/audio/gtr-racer/gtr-v1/audio/gtr_acceleration.wav?v=gtr-two-speed-v2",
+        "http://127.0.0.1:4178/assets/audio/gtr-racer/gtr-v1/audio/gtr_deceleration.wav?v=gtr-two-speed-v2"
+      ]
+    },
+    {
+      "name": "Both cars share one profile and decoded cache",
+      "pass": true
+    },
+    {
+      "name": "Shared runtime files fetched only once across restarts and car switches",
+      "pass": true,
+      "detail": [
+        "http://127.0.0.1:4178/assets/audio/gtr-racer/gtr-v1/manifest.json?v=gtr-two-speed-v2",
+        "http://127.0.0.1:4178/assets/audio/gtr-racer/gtr-v1/audio/gtr_idle_loop.ogg?v=gtr-two-speed-v2",
+        "http://127.0.0.1:4178/assets/audio/gtr-racer/gtr-v1/audio/gtr_low_loop.ogg?v=gtr-two-speed-v2",
+        "http://127.0.0.1:4178/assets/audio/gtr-racer/gtr-v1/audio/gtr_low_mid_loop.ogg?v=gtr-two-speed-v2",
+        "http://127.0.0.1:4178/assets/audio/gtr-racer/gtr-v1/audio/gtr_acceleration.ogg?v=gtr-two-speed-v2",
+        "http://127.0.0.1:4178/assets/audio/gtr-racer/gtr-v1/audio/gtr_deceleration.ogg?v=gtr-two-speed-v2"
+      ]
+    },
+    {
+      "name": "No forbidden GTR sound requested",
+      "pass": true,
+      "detail": [
+        "http://127.0.0.1:4178/assets/audio/gtr-racer/gtr-v1/manifest.json?v=gtr-two-speed-v2",
+        "http://127.0.0.1:4178/assets/audio/gtr-racer/gtr-v1/audio/gtr_idle_loop.ogg?v=gtr-two-speed-v2",
+        "http://127.0.0.1:4178/assets/audio/gtr-racer/gtr-v1/audio/gtr_low_loop.ogg?v=gtr-two-speed-v2",
+        "http://127.0.0.1:4178/assets/audio/gtr-racer/gtr-v1/audio/gtr_low_mid_loop.ogg?v=gtr-two-speed-v2",
+        "http://127.0.0.1:4178/assets/audio/gtr-racer/gtr-v1/audio/gtr_acceleration.ogg?v=gtr-two-speed-v2",
+        "http://127.0.0.1:4178/assets/audio/gtr-racer/gtr-v1/audio/gtr_deceleration.ogg?v=gtr-two-speed-v2"
+      ]
+    },
+    {
+      "name": "No browser errors",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "errors": []
+}

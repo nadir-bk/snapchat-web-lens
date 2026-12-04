@@ -1,5 +1,5 @@
 {
-  "title": "Golden Hot Rod · reference-guided engine preview",
+  "title": "Golden Hot Rod \u00b7 reference-guided engine preview",
   "origin": "Original procedural synthesis; broad spectral reference only; no extracted audio used in exports.",
   "reference_analysis": {
     "source": "User-provided frsmefinesse-v12-motor-engine-218824.mp3; analysis only, no waveform samples reused.",
@@ -7,7 +7,7 @@
     "energy_fraction_45_220_hz": 0.7289,
     "energy_fraction_220_1200_hz": 0.2626,
     "interpretation": "Bass and low-mid engine body, subdued treble. Reference filename describes V12; this is an original V8-style Hot Rod interpretation, not a make/model identification.",
-    "body_resonance_guide_hz": 136
+    "body_resonance_guide_hz": 136.0
   },
   "sample_rate": 48000,
   "wav_format": "24-bit PCM mono",
@@ -17,7 +17,7 @@
       "id": "idle_loop",
       "vehicle": "Golden Hot Rod",
       "purpose": "idle loop",
-      "duration": 3,
+      "duration": 3.0,
       "loop": true,
       "wav": "audio/idle_loop.wav",
       "ogg": "audio/idle_loop.ogg",
@@ -30,7 +30,7 @@
       "id": "low_mid_loop",
       "vehicle": "Golden Hot Rod",
       "purpose": "low mid loop",
-      "duration": 3,
+      "duration": 3.0,
       "loop": true,
       "wav": "audio/low_mid_loop.wav",
       "ogg": "audio/low_mid_loop.ogg",
@@ -64,6 +64,19 @@
       "channels": 1,
       "character": "Original V8-style Hot Rod: uneven idle, heavy low-mid exhaust and rounded acceleration, guided by the reference spectrum.",
       "recommended_usage": "Short engine-braking deceleration; trigger on a meaningful brake input and blend into idle. No tire squeal."
+    },
+    {
+      "id": "driving_demo",
+      "vehicle": "Golden Hot Rod",
+      "purpose": "driving demo",
+      "duration": 12.0,
+      "loop": false,
+      "wav": "audio/driving_demo.wav",
+      "ogg": "audio/driving_demo.ogg",
+      "sample_rate": 48000,
+      "channels": 1,
+      "character": "Original V8-style Hot Rod: uneven idle, heavy low-mid exhaust and rounded acceleration, guided by the reference spectrum.",
+      "recommended_usage": "Audition only: 12 seconds from rough idle to acceleration, low/mid cruise, a throttle push and braking back to idle."
     }
   ]
 }

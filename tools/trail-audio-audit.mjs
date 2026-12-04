@@ -22,7 +22,7 @@ async function filesAt(dir, prefix = '') {
   return result.sort();
 }
 assert.deepEqual(await filesAt('assets/audio/trail-scout'), expected.map(name => `reference-v2/${name}`).sort());
-const zip = await readFile('halloween-sprint-web-lens.zip'), entries = new Map();
+const zip = await readFile('summit-sprint-web-lens.zip'), entries = new Map();
 let offset = 0;
 while (zip.readUInt32LE(offset) === 0x04034b50) {
   const size = zip.readUInt32LE(offset + 18), length = zip.readUInt16LE(offset + 26);

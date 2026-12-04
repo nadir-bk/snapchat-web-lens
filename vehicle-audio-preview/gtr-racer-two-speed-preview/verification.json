@@ -1,0 +1,95 @@
+{
+  "passed": true,
+  "files": [
+    {
+      "filename": "audio/gtr_idle_loop.wav",
+      "duration": 3.0,
+      "peak_dbfs": -10.3,
+      "rms_dbfs": -21.0,
+      "seam_step": 2.2649765014648438e-06,
+      "seam_vs_interior": 0.00012114871734496888,
+      "loop_check": "PASS"
+    },
+    {
+      "filename": "audio/gtr_idle_loop.ogg",
+      "duration": 3.0,
+      "peak_dbfs": -9.99,
+      "rms_dbfs": -21.19,
+      "seam_step": 0.005343584605725482,
+      "seam_vs_interior": 0.2959662462941916,
+      "loop_check": "PASS"
+    },
+    {
+      "filename": "audio/gtr_low_loop.wav",
+      "duration": 3.0,
+      "peak_dbfs": -12.23,
+      "rms_dbfs": -21.0,
+      "seam_step": 4.76837158203125e-07,
+      "seam_vs_interior": 2.0713366691796115e-05,
+      "loop_check": "PASS"
+    },
+    {
+      "filename": "audio/gtr_low_loop.ogg",
+      "duration": 3.0,
+      "peak_dbfs": -11.76,
+      "rms_dbfs": -21.1,
+      "seam_step": 0.0026286786305718124,
+      "seam_vs_interior": 0.11914390249906114,
+      "loop_check": "PASS"
+    },
+    {
+      "filename": "audio/gtr_low_mid_loop.wav",
+      "duration": 3.0,
+      "peak_dbfs": -13.48,
+      "rms_dbfs": -21.0,
+      "seam_step": 0.0006532669067382812,
+      "seam_vs_interior": 0.022027934057305226,
+      "loop_check": "PASS"
+    },
+    {
+      "filename": "audio/gtr_low_mid_loop.ogg",
+      "duration": 3.0,
+      "peak_dbfs": -12.92,
+      "rms_dbfs": -21.02,
+      "seam_step": 0.004171582462731749,
+      "seam_vs_interior": 0.1465354240481575,
+      "loop_check": "PASS"
+    },
+    {
+      "filename": "audio/gtr_acceleration.wav",
+      "duration": 1.65,
+      "peak_dbfs": -11.87,
+      "rms_dbfs": -20.5
+    },
+    {
+      "filename": "audio/gtr_acceleration.ogg",
+      "duration": 1.65,
+      "peak_dbfs": -11.53,
+      "rms_dbfs": -20.54
+    },
+    {
+      "filename": "audio/gtr_deceleration.wav",
+      "duration": 1.1,
+      "peak_dbfs": -12.33,
+      "rms_dbfs": -23.0
+    },
+    {
+      "filename": "audio/gtr_deceleration.ogg",
+      "duration": 1.1,
+      "peak_dbfs": -12.35,
+      "rms_dbfs": -23.06
+    },
+    {
+      "filename": "audio/gtr_driving_demo.wav",
+      "duration": 12.0,
+      "peak_dbfs": -11.32,
+      "rms_dbfs": -21.0
+    },
+    {
+      "filename": "audio/gtr_driving_demo.ogg",
+      "duration": 12.0,
+      "peak_dbfs": -10.93,
+      "rms_dbfs": -21.08
+    }
+  ]
+}

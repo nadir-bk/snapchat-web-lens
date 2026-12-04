@@ -1,0 +1,418 @@
+{
+  "checks": [
+    {
+      "name": "Trusted Play unlocks Roadster profile",
+      "pass": true
+    },
+    {
+      "name": "Real gas press/release starts attack then release",
+      "pass": true
+    },
+    {
+      "name": "Six immediate attacks at 80 ms; bounded fades and headroom",
+      "pass": true,
+      "detail": {
+        "interval": 80,
+        "presses": 6,
+        "attacks": 6,
+        "immediate": true,
+        "unique": 6,
+        "fadeCount": 6,
+        "maxVoices": 1,
+        "maxRetiring": 1,
+        "peak": 0.011534583754837513,
+        "duration": [
+          0.35,
+          0.35,
+          0.3500000000000001,
+          0.34999999999999987,
+          0.3500000000000001,
+          0.34999999999999987
+        ],
+        "rates": [
+          0.9300000071525574,
+          0.9300000071525574,
+          0.9300000071525574,
+          0.9300000071525574,
+          0.9300000071525574,
+          0.9300000071525574
+        ],
+        "offsets": [
+          0.06,
+          0.06,
+          0.06,
+          0.06,
+          0.06,
+          0.06
+        ]
+      }
+    },
+    {
+      "name": "Six immediate attacks at 150 ms; bounded fades and headroom",
+      "pass": true,
+      "detail": {
+        "interval": 150,
+        "presses": 6,
+        "attacks": 6,
+        "immediate": true,
+        "unique": 6,
+        "fadeCount": 6,
+        "maxVoices": 1,
+        "maxRetiring": 1,
+        "peak": 0.009426914155483246,
+        "duration": [
+          0.34999999999999987,
+          0.34999999999999987,
+          0.3500000000000001,
+          0.34999999999999987,
+          0.34999999999999987,
+          0.34999999999999987
+        ],
+        "rates": [
+          0.9300000071525574,
+          0.9300000071525574,
+          0.9300000071525574,
+          0.9300000071525574,
+          0.9300000071525574,
+          0.9300000071525574
+        ],
+        "offsets": [
+          0.06,
+          0.06,
+          0.06,
+          0.06,
+          0.06,
+          0.06
+        ]
+      }
+    },
+    {
+      "name": "Six immediate attacks at 300 ms; bounded fades and headroom",
+      "pass": true,
+      "detail": {
+        "interval": 300,
+        "presses": 6,
+        "attacks": 6,
+        "immediate": true,
+        "unique": 6,
+        "fadeCount": 6,
+        "maxVoices": 1,
+        "maxRetiring": 1,
+        "peak": 0.008886339142918587,
+        "duration": [
+          0.3500000000000001,
+          0.3500000000000001,
+          0.3500000000000001,
+          0.3500000000000001,
+          0.3500000000000001,
+          0.34999999999999964
+        ],
+        "rates": [
+          0.9300000071525574,
+          0.9300000071525574,
+          0.9300000071525574,
+          0.9300000071525574,
+          0.9300000071525574,
+          0.9300000071525574
+        ],
+        "offsets": [
+          0.06,
+          0.06,
+          0.06,
+          0.06,
+          0.06,
+          0.06
+        ]
+      }
+    },
+    {
+      "name": "Six immediate attacks at 600 ms; bounded fades and headroom",
+      "pass": true,
+      "detail": {
+        "interval": 600,
+        "presses": 6,
+        "attacks": 6,
+        "immediate": true,
+        "unique": 6,
+        "fadeCount": 6,
+        "maxVoices": 1,
+        "maxRetiring": 1,
+        "peak": 0.008203603327274323,
+        "duration": [
+          0.34999999999999964,
+          0.34999999999999964,
+          0.34999999999999964,
+          0.34999999999999964,
+          0.34999999999999964,
+          0.34999999999999964
+        ],
+        "rates": [
+          0.9300000071525574,
+          0.9300000071525574,
+          0.9300000071525574,
+          0.9300000071525574,
+          0.9300000071525574,
+          0.9300000071525574
+        ],
+        "offsets": [
+          0.06,
+          0.06,
+          0.06,
+          0.06,
+          0.06,
+          0.06
+        ]
+      }
+    },
+    {
+      "name": "Duplicate guard and occupied acceleration replacement",
+      "pass": true,
+      "detail": {
+        "immediate": 1,
+        "after90": 2,
+        "replaced": true,
+        "retired": true,
+        "cleaned": true
+      }
+    },
+    {
+      "name": "RPM/load change rate and sample offset, including during an attack",
+      "pass": true,
+      "detail": {
+        "lowRate": 0.8999999761581421,
+        "highRate": 1.24534273147583,
+        "dynamic": 1.2301512956619263,
+        "lowOffset": 0.06,
+        "highOffset": 0.8475806896551725
+      }
+    },
+    {
+      "name": "Sustained throttle stays smooth with persistent loops and no repeated attack",
+      "pass": true,
+      "detail": {
+        "extra": 0,
+        "attackEnded": true,
+        "sameLoops": true,
+        "gains": [
+          1.783272314537232e-11,
+          0.16262930631637573
+        ]
+      }
+    },
+    {
+      "name": "Zero fuel stops attacks and refuses all new presses",
+      "pass": true,
+      "detail": {
+        "newVoices": 0,
+        "power": 0,
+        "voices": 0,
+        "tails": 0
+      }
+    },
+    {
+      "name": "Pause suspends audio",
+      "pass": true
+    },
+    {
+      "name": "Resume retains loops",
+      "pass": true,
+      "detail": {
+        "state": "running",
+        "active": true,
+        "ownerPaused": false,
+        "paused": false,
+        "hidden": false,
+        "blocked": false,
+        "same": true,
+        "count": 2
+      }
+    },
+    {
+      "name": "Restart 1 clears active and retiring voices",
+      "pass": true
+    },
+    {
+      "name": "Restart 2 clears active and retiring voices",
+      "pass": true
+    },
+    {
+      "name": "Restart 3 clears active and retiring voices",
+      "pass": true
+    },
+    {
+      "name": "Actual front airborne input synchronizes thrust",
+      "pass": true,
+      "detail": {
+        "forces": [
+          0.005407289501386194,
+          0
+        ],
+        "telemetry": {
+          "fuel": 24.07793733333335,
+          "gas": true,
+          "reverse": false,
+          "brake": false,
+          "airborne": true,
+          "thrustStrength": 0.21312328963128377,
+          "speed": 1.2922638103127921,
+          "downSpeed": 1.2909157846682149,
+          "wheelSpeed": 0,
+          "maxRoadSpeed": 23.2,
+          "maxWheelSpeed": 3.125,
+          "load": 0,
+          "grounded": false,
+          "slip": 0
+        },
+        "voice": true
+      }
+    },
+    {
+      "name": "Actual front release clears thrust sound",
+      "pass": true
+    },
+    {
+      "name": "Actual rear airborne input synchronizes thrust",
+      "pass": true,
+      "detail": {
+        "forces": [
+          0,
+          0.005407289501386194
+        ],
+        "telemetry": {
+          "fuel": 24.077397500000007,
+          "gas": false,
+          "reverse": true,
+          "brake": false,
+          "airborne": true,
+          "thrustStrength": 0.21312328963128377,
+          "speed": 1.3190640135780707,
+          "downSpeed": 1.3179657058153964,
+          "wheelSpeed": 0,
+          "maxRoadSpeed": 23.2,
+          "maxWheelSpeed": 3.125,
+          "load": 0,
+          "grounded": false,
+          "slip": 0
+        },
+        "voice": true
+      }
+    },
+    {
+      "name": "Actual rear release clears thrust sound",
+      "pass": true
+    },
+    {
+      "name": "Actual both airborne input synchronizes thrust",
+      "pass": true,
+      "detail": {
+        "forces": [
+          0.005407289501386194,
+          0.005407289501386194
+        ],
+        "telemetry": {
+          "fuel": 23.770061500000008,
+          "gas": false,
+          "reverse": false,
+          "brake": false,
+          "airborne": true,
+          "thrustStrength": 0.42624657926256754,
+          "speed": 0.8690611179903742,
+          "downSpeed": 0.8690605746280653,
+          "wheelSpeed": 0,
+          "maxRoadSpeed": 23.2,
+          "maxWheelSpeed": 3.125,
+          "load": 0,
+          "grounded": false,
+          "slip": 0
+        },
+        "voice": true
+      }
+    },
+    {
+      "name": "Actual both release clears thrust sound",
+      "pass": true
+    },
+    {
+      "name": "front boost uses exactly one audible thruster",
+      "pass": true,
+      "detail": {
+        "count": 3,
+        "gain": 0.11301429569721222
+      }
+    },
+    {
+      "name": "rear boost uses exactly one audible thruster",
+      "pass": true,
+      "detail": {
+        "count": 3,
+        "gain": 0.11313708126544952
+      }
+    },
+    {
+      "name": "both boost uses exactly one audible thruster",
+      "pass": true,
+      "detail": {
+        "count": 3,
+        "gain": 0.1599433869123459
+      }
+    },
+    {
+      "name": "thrust stops stops thruster",
+      "pass": true
+    },
+    {
+      "name": "landing stops thruster",
+      "pass": true
+    },
+    {
+      "name": "fuel empty stops thruster",
+      "pass": true
+    },
+    {
+      "name": "Brake onset without throttle lift plays regen",
+      "pass": true
+    },
+    {
+      "name": "Game Over clears session",
+      "pass": true
+    },
+    {
+      "name": "Roadster Garage has no demo or motor playback",
+      "pass": true
+    },
+    {
+      "name": "orange isolation",
+      "pass": true
+    },
+    {
+      "name": "pink isolation",
+      "pass": true
+    },
+    {
+      "name": "hotrod isolation",
+      "pass": true
+    },
+    {
+      "name": "Roadster requests contain only its five electric assets",
+      "pass": true,
+      "detail": [
+        "http://127.0.0.1:4178/assets/audio/electric-roadster/electric-v1/manifest.json?v=electric-v1",
+        "http://127.0.0.1:4178/assets/audio/electric-roadster/electric-v1/audio/idle_ready_loop.ogg?v=electric-v1",
+        "http://127.0.0.1:4178/assets/audio/electric-roadster/electric-v1/audio/low_mid_motor_loop.ogg?v=electric-v1",
+        "http://127.0.0.1:4178/assets/audio/electric-roadster/electric-v1/audio/electric_acceleration.ogg?v=electric-v1",
+        "http://127.0.0.1:4178/assets/audio/electric-roadster/electric-v1/audio/regenerative_braking.ogg?v=electric-v1",
+        "http://127.0.0.1:4178/assets/audio/electric-roadster/electric-v1/audio/blue_thruster_loop.ogg?v=electric-v1"
+      ]
+    },
+    {
+      "name": "All five WAV fallbacks decode successfully",
+      "pass": true
+    },
+    {
+      "name": "No browser errors",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "errors": []
+}
